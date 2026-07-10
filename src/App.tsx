@@ -1275,6 +1275,24 @@ function PortfolioMenuGallery({
   return (
     <div className="menu-gallery-shell">
       <div className="menu-gallery-glow" aria-hidden="true" />
+      <button
+        type="button"
+        className="menu-gallery-arrow menu-gallery-arrow--prev"
+        onClick={() => moveBy(-1)}
+        aria-label="Previous card"
+        data-cursor="hover"
+      >
+        <span aria-hidden="true">←</span>
+      </button>
+      <button
+        type="button"
+        className="menu-gallery-arrow menu-gallery-arrow--next"
+        onClick={() => moveBy(1)}
+        aria-label="Next card"
+        data-cursor="hover"
+      >
+        <span aria-hidden="true">→</span>
+      </button>
       <div
         ref={trackRef}
         className="menu-gallery-track"
@@ -1345,7 +1363,9 @@ function PortfolioMenuGallery({
               <span className="menu-gallery-card-number">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <span className="menu-gallery-card-title">{item.title}</span>
+              {activeIndex !== index ? (
+                <span className="menu-gallery-card-title">{item.title}</span>
+              ) : null}
             </span>
             <span className="menu-gallery-card-shimmer" aria-hidden="true" />
           </button>
