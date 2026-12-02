@@ -66,11 +66,35 @@ P_Portfolio/
 └─ vite.config.ts
 ```
 
+## Assets
+
+Optimized assets live in `public/` and are committed. They are generated from
+originals in `assets-src/`, which is **not** committed — keep your originals
+there locally (or anywhere) and regenerate with:
+
+```powershell
+npm.cmd run assets
+```
+
+That script (`scripts/optimize-assets.mjs`) produces:
+
+- **Photos** → WebP at two widths: `name.webp` (1400w, lightbox) and
+  `name@sm.webp` (560w, grid). The grid uses `srcset` so it only pulls the
+  small one.
+- **Audio** → Opus/WebM at 64k (primary) plus an MP3 VBR ~100k fallback for
+  browsers without Opus-in-WebM. `useMixtape` picks via `canPlayType`.
+
+To add a photo, drop it in `assets-src/photos/`, run the script, and add its
+base name to `PHOTOS` in `src/content/profile.ts`.
+
 ## Notes
 
-- The animated backgrounds currently come from externally hosted Behance GIF assets.
-- The soundtrack uses a hidden YouTube player and may still be affected by browser autoplay rules.
-- The contact scene includes a phone-number placeholder that can be replaced later with a real number.
+- The animated backgrounds still come from externally hosted Behance GIFs and
+  should be replaced with a self-hosted loop.
+- Audio starts only on an explicit click, so browser autoplay rules do not
+  apply. The Web Audio graph is built inside that first gesture.
+- The soundtrack files are commercial tracks; sort out licensing before
+  deploying this publicly.
 
 ## Customization
 

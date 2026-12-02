@@ -11,3 +11,6 @@ coverage
 .vercel
 
 *.tsbuildinfo
+
+# Originals for npm run assets; optimized output is committed in public/
+assets-src/

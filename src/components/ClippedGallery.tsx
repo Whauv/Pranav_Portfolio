@@ -14,13 +14,15 @@ import { PHOTOS } from "../content/profile";
 interface GalleryItem {
   id: number;
   src: string;
+  thumb: string;
   alt: string;
   caption?: string;
 }
 
 const GALLERY_ITEMS: GalleryItem[] = PHOTOS.map((photo, i) => ({
   id: i + 1,
-  src: photo.src,
+  src: `/photos/${photo.name}.webp`,
+  thumb: `/photos/${photo.name}@sm.webp`,
   alt: photo.caption,
   caption: photo.caption,
 }));
@@ -55,14 +57,14 @@ export function ClippedGallery() {
             style={{ "--clip": CLIP_PATHS[i % CLIP_PATHS.length] } as CSSProperties}
           >
             <div className="clipped-gallery-media">
-              {item.src ? (
-                <img src={item.src} alt={item.alt} loading="lazy" />
-              ) : (
-                <div className="clipped-gallery-placeholder">
-                  <span className="placeholder-icon">🖼</span>
-                  <span className="placeholder-num">{String(i + 1).padStart(2, "0")}</span>
-                </div>
-              )}
+              <img
+                src={item.thumb}
+                srcSet={`${item.thumb} 560w, ${item.src} 1400w`}
+                sizes="(max-width: 640px) 45vw, 280px"
+                alt={item.alt}
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             {item.caption ? <span className="clipped-gallery-caption">{item.caption}</span> : null}
           </button>
@@ -78,14 +80,7 @@ export function ClippedGallery() {
           aria-label={activeItem.alt}
         >
           <div className="clipped-popup-content" onClick={(e) => e.stopPropagation()}>
-            {activeItem.src ? (
-              <img src={activeItem.src} alt={activeItem.alt} className="clipped-popup-img" />
-            ) : (
-              <div className="clipped-popup-placeholder">
-                <span>🖼</span>
-                <p>Image placeholder</p>
-              </div>
-            )}
+            <img src={activeItem.src} alt={activeItem.alt} className="clipped-popup-img" />
             {activeItem.caption ? <p className="clipped-popup-caption">{activeItem.caption}</p> : null}
             <button
               className="clipped-popup-close"

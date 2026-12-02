@@ -17,6 +17,14 @@ export function useMixtape(activePage: PageId) {
   const trackIndex = Math.max(0, TRACKS.findIndex((t) => t.id === activePage));
   const track = TRACKS[trackIndex];
 
+  const sourceFor = useCallback((item: typeof track) => {
+    const probe = audioRef.current;
+    const opusOk = probe?.canPlayType('audio/webm; codecs="opus"');
+    return opusOk === "probably" || opusOk === "maybe"
+      ? item.src
+      : item.srcFallback;
+  }, []);
+
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "none";
@@ -51,10 +59,10 @@ export function useMixtape(activePage: PageId) {
     if (!audio || !track) return;
 
     const wasPlaying = !audio.paused;
-    audio.src = track.src;
+    audio.src = sourceFor(track);
     setProgress(0);
     if (wasPlaying) void audio.play().catch(() => undefined);
-  }, [track]);
+  }, [sourceFor, track]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -113,9 +121,9 @@ export function useMixtape(activePage: PageId) {
     }
 
     void ctxRef.current.resume();
-    if (!audio.src) audio.src = track.src;
+    if (!audio.src) audio.src = sourceFor(track);
     void audio.play().catch(() => undefined);
-  }, [track]);
+  }, [sourceFor, track]);
 
   const seek = useCallback((ratio: number) => {
     const audio = audioRef.current;
