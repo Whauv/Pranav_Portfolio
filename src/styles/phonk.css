@@ -1,0 +1,476 @@
+/* Wave phonk layer: scanlines, RGB split, readable plates, deck, role timeline. */
+
+.page-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0 1px,
+    transparent 1px 3px
+  );
+  opacity: calc(0.3 + var(--bass) * 0.3);
+}
+
+.background-overlay {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 18%, rgba(4, 4, 12, 0.74) 100%),
+    linear-gradient(180deg, rgba(94, 242, 255, 0.05), rgba(255, 79, 216, 0.05));
+}
+
+/* Headlines carry an RGB split that breathes with the low end. */
+.hero-title,
+.timeline-section h2,
+.proof-section h2,
+.projects-section h2,
+.contact-scene h2,
+.chapter-content h3 {
+  position: relative;
+  color: var(--chrome);
+  text-shadow:
+    calc(var(--bass) * -4px) 0 0 rgba(94, 242, 255, 0.55),
+    calc(var(--bass) * 4px) 0 0 rgba(255, 79, 216, 0.5),
+    0 0 calc(18px + var(--bass) * 26px) rgba(94, 242, 255, 0.16);
+}
+
+/* Readability: long-form text gets a real backing plate, not a faint tint. */
+.text-scrim {
+  display: block;
+  padding: 0.85rem 1.05rem;
+  border-radius: 0.7rem;
+  border-left: 2px solid rgba(94, 242, 255, 0.35);
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  color: var(--body-readable);
+}
+
+.proof-caption {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  color: rgba(233, 243, 255, 0.82);
+}
+
+.proof-metric {
+  color: var(--chrome);
+  text-shadow:
+    -2px 0 0 rgba(94, 242, 255, 0.5),
+    2px 0 0 rgba(255, 79, 216, 0.45);
+}
+
+.contact-scene .closing-copy,
+.contact-scene .contact-note {
+  display: block;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  border-radius: 0.7rem;
+  border-left: 2px solid rgba(255, 79, 216, 0.35);
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  color: var(--body-readable);
+}
+
+/* ── Role timeline ────────────────────────────────────────────── */
+
+.role-track {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2.4rem;
+}
+
+.role-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 1.4rem;
+}
+
+.role-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.role-rail::before {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  bottom: -2.4rem;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(94, 242, 255, 0.45), rgba(94, 242, 255, 0.04));
+}
+
+.role-item:last-child .role-rail::before {
+  display: none;
+}
+
+.role-dot {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--cyan);
+  box-shadow: 0 0 14px rgba(94, 242, 255, 0.55);
+}
+
+.role-item:first-child .role-dot {
+  background: var(--cyan);
+  box-shadow: 0 0 22px rgba(94, 242, 255, 0.85);
+}
+
+.role-period {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.role-title {
+  margin: 0.35rem 0 0.2rem;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  letter-spacing: 0.02em;
+  color: var(--chrome);
+}
+
+.role-org {
+  margin: 0;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.role-kind {
+  color: var(--text-label);
+}
+
+.role-place {
+  margin: 0.15rem 0 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--text-label);
+}
+
+.role-points {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.role-points li {
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  border-left: 2px solid rgba(255, 79, 216, 0.3);
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--body-readable);
+}
+
+.role-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.role-chip {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid rgba(94, 242, 255, 0.28);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(207, 232, 255, 0.8);
+}
+
+/* ── Mixtape deck ─────────────────────────────────────────────── */
+
+.deck {
+  position: fixed;
+  top: 1.1rem;
+  right: 1.1rem;
+  z-index: 40;
+  width: 232px;
+  padding: 0.9rem;
+  border: 1px solid rgba(94, 242, 255, 0.22);
+  border-radius: 1rem;
+  background: linear-gradient(165deg, rgba(10, 10, 24, 0.9), rgba(4, 4, 12, 0.94));
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 calc(22px + var(--bass) * 48px) rgba(94, 242, 255, calc(0.1 + var(--bass) * 0.3));
+}
+
+.deck-disc-area {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.deck-disc {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #10101f, #1d1d33, #0c0c18, #23233d, #10101f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.deck.is-playing .deck-disc {
+  animation: deck-spin 3.6s linear infinite;
+}
+
+.deck-disc-rings {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.05) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.deck-disc-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    135deg,
+    rgba(94, 242, 255, 0.35),
+    transparent 45%,
+    rgba(255, 79, 216, 0.3)
+  );
+  opacity: 0.6;
+}
+
+.deck-disc-hub {
+  position: absolute;
+  inset: 38%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px rgba(94, 242, 255, 0.4);
+}
+
+.deck-disc-no {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--cyan);
+}
+
+.deck-play {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(94, 242, 255, 0.4);
+  background: rgba(94, 242, 255, 0.08);
+  color: var(--cyan);
+  transition: background 200ms ease, transform 200ms ease;
+}
+
+.deck-play:hover {
+  background: rgba(94, 242, 255, 0.2);
+  transform: scale(1.06);
+}
+
+.deck-now {
+  display: grid;
+  gap: 0.1rem;
+  margin-bottom: 0.6rem;
+}
+
+.deck-now-label {
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--magenta);
+}
+
+.deck-now-title {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--chrome);
+}
+
+.deck-now-artist {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.deck-bar-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+}
+
+.deck-time {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  color: var(--text-label);
+}
+
+.deck-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 0.1rem;
+}
+
+.deck-track {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.38rem 0.4rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  text-align: left;
+  transition: background 180ms ease;
+}
+
+.deck-track:hover {
+  background: rgba(94, 242, 255, 0.08);
+}
+
+.deck-track-no {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-label);
+}
+
+.deck-track-side {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.deck-track.is-current .deck-track-side,
+.deck-track.is-current .deck-track-no {
+  color: var(--cyan);
+}
+
+.deck-track-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+  opacity: 0;
+}
+
+.deck-track.is-current .deck-track-eq {
+  opacity: 1;
+}
+
+.deck-track-eq i {
+  width: 2px;
+  height: 3px;
+  background: var(--cyan);
+}
+
+.deck.is-playing .deck-track.is-current .deck-track-eq i {
+  animation: deck-eq 620ms ease-in-out infinite alternate;
+}
+
+.deck-track-eq i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.deck-track-eq i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+@keyframes deck-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes deck-eq {
+  to {
+    height: 10px;
+  }
+}
+
+/* The photo gallery now holds real images. */
+.clipped-gallery-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85) contrast(1.05) brightness(0.9);
+  transition: filter 400ms ease, transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.clipped-gallery-item:hover .clipped-gallery-media img {
+  filter: saturate(1.1) contrast(1.08) brightness(1);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck.is-playing .deck-disc,
+  .deck.is-playing .deck-track.is-current .deck-track-eq i {
+    animation: none;
+  }
+
+  .page-shell::after {
+    opacity: 0.2;
+  }
+}
+
+@media (max-width: 860px) {
+  .deck {
+    width: auto;
+    left: 1.1rem;
+    right: 1.1rem;
+    top: auto;
+    bottom: 1.1rem;
+  }
+
+  .deck-list {
+    display: none;
+  }
+}

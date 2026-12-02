@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { OdometerCounter } from "./OdometerCounter";
-import { recordVisitAndGetCount, subscribeToVisits } from "../lib/supabase";
+import {
+  isSupabaseConfigured,
+  recordVisitAndGetCount,
+  subscribeToVisits,
+} from "../lib/supabase";
 
 export function VisitCounter() {
   const [visitCount, setVisitCount] = useState<number | null>(null);
@@ -27,18 +31,17 @@ export function VisitCounter() {
     if (hasRecorded.current) return;
     hasRecorded.current = true;
 
-    recordVisitAndGetCount().then((count) => {
-      setVisitCount(Math.max(count, 1200));
-    });
+    void recordVisitAndGetCount().then(setVisitCount);
 
-    const channel = subscribeToVisits((count) => {
-      setVisitCount(Math.max(count, 1200));
-    });
+    const channel = subscribeToVisits(setVisitCount);
 
     return () => {
-      void channel.unsubscribe();
+      void channel?.unsubscribe();
     };
   }, []);
+
+  // Without Supabase configured there is no number to show, so show nothing.
+  if (!isSupabaseConfigured) return null;
 
   return (
     <div

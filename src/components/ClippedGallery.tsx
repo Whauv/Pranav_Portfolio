@@ -9,6 +9,8 @@ const CLIP_PATHS = [
   "polygon(10% 25%, 35% 0%, 75% 5%, 100% 35%, 95% 75%, 65% 100%, 20% 95%, 0% 60%)",
 ] as const;
 
+import { PHOTOS } from "../content/profile";
+
 interface GalleryItem {
   id: number;
   src: string;
@@ -16,14 +18,12 @@ interface GalleryItem {
   caption?: string;
 }
 
-const GALLERY_ITEMS: GalleryItem[] = [
-  { id: 1, src: "", alt: "About photo 1", caption: "Building things" },
-  { id: 2, src: "", alt: "About photo 2", caption: "Designing experiences" },
-  { id: 3, src: "", alt: "About photo 3", caption: "Late night coding" },
-  { id: 4, src: "", alt: "About photo 4", caption: "Creative process" },
-  { id: 5, src: "", alt: "About photo 5", caption: "The workspace" },
-  { id: 6, src: "", alt: "About photo 6", caption: "In the zone" },
-];
+const GALLERY_ITEMS: GalleryItem[] = PHOTOS.map((photo, i) => ({
+  id: i + 1,
+  src: photo.src,
+  alt: photo.caption,
+  caption: photo.caption,
+}));
 
 export function ClippedGallery() {
   const [activeItem, setActiveItem] = useState<GalleryItem | null>(null);

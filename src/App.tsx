@@ -5,6 +5,10 @@ import { ClippedGallery } from "./components/ClippedGallery";
 import { MilestoneTimeline } from "./components/MilestoneTimeline";
 import { ParticleText } from "./components/ParticleText";
 import { VisitCounter } from "./components/VisitCounter";
+import { MixtapeDeck } from "./components/MixtapeDeck";
+import { ROLES } from "./content/profile";
+import { TRACKS, type PageId } from "./content/tracks";
+import { useMixtape } from "./lib/useMixtape";
 
 const storyMoments = [
   {
@@ -75,33 +79,6 @@ const proofPoints = [
   },
 ];
 
-const projectChapters = [
-  {
-    name: "Auralize",
-    type: "AI x sensory design",
-    copy:
-      "An AI-powered application that turns music into dynamic visuals by reading tempo, frequency, and mood as a living visual system.",
-  },
-  {
-    name: "Quantrisk",
-    type: "Regime-aware analytics",
-    copy:
-      "A portfolio analytics and risk dashboard built around market data, scenario analysis, hidden Markov regime detection, and practical financial storytelling.",
-  },
-  {
-    name: "Savant",
-    type: "Research intelligence",
-    copy:
-      "A research assistant platform built across FastAPI, Next.js, and a browser extension, designed to help users explore papers, concepts, and citations more fluidly.",
-  },
-  {
-    name: "Daemon / Forge / Aria",
-    type: "Systems under construction",
-    copy:
-      "A cluster of newer projects that show where my head is now: modular infrastructure, intelligent workflows, and tools that behave like adaptable systems instead of static apps.",
-  },
-];
-
 const credentials = [
   "Google certifications earned across 2022 and 2023",
   "Cybersecurity Fundamentals Certificate from Zscaler",
@@ -109,12 +86,7 @@ const credentials = [
   "Activity spanning hackathons, cloud security, and service recognition",
 ];
 
-const pages = [
-  { id: "story", label: "Story" },
-  { id: "timeline", label: "Timeline" },
-  { id: "projects", label: "Projects" },
-  { id: "contact", label: "Contact" },
-] as const;
+const pages = TRACKS.map((track) => ({ id: track.id, label: track.side }));
 
 const portfolioMenuItems = [
   {
@@ -179,17 +151,6 @@ const portfolioMenuItems = [
   },
 ] as const;
 
-const chapterDialLabels = [
-  "Story",
-  "Timeline",
-  "Projects",
-  "Contact",
-  "Signals",
-  "Direction",
-  "Systems",
-  "Motion",
-] as const;
-
 const haloSets = {
   story: ["Origin", "Systems", "Narrative", "Build", "Clarity", "Craft"],
   timeline: ["Foundation", "Expansion", "Depth", "Discipline", "Range", "Direction"],
@@ -246,33 +207,6 @@ const ORBIT_RINGS = ORBIT_LOADER_CONFIG.rings.map((label, index) => ({
 }));
 
 const ORBIT_LOADER_DURATION_MS = ORBIT_LOADER_CONFIG.duration;
-
-type PageId = (typeof pages)[number]["id"];
-
-declare global {
-  interface Window {
-    YT?: {
-      Player: new (
-        elementId: string,
-        config: {
-          videoId: string;
-          playerVars?: Record<string, number | string>;
-          events?: {
-            onReady?: () => void;
-            onStateChange?: (event: { data: number }) => void;
-          };
-        },
-      ) => {
-        playVideo: () => void;
-        pauseVideo: () => void;
-      };
-      PlayerState: {
-        PLAYING: number;
-      };
-    };
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
 
 function SectionHalo({
   words,
@@ -335,64 +269,6 @@ const backgroundAsset =
   "https://mir-s3-cdn-cf.behance.net/project_modules/disp/6c674e241287029.6953aa1320b47.gif";
 const storyBackgroundAsset =
   "https://mir-s3-cdn-cf.behance.net/project_modules/hd/71c525241287029.6953aa1322398.gif";
-const soundtrackVideoId = "h0HC0UpfNuE";
-
-const albumData = {
-  title: "Lofi City Drive",
-  artist: "Pranav's Portfolio OST",
-  primaryColor: "#1a0f3c",
-  accentColor: "#c8a96e",
-  labelColor: "#2a1a5c",
-};
-
-const galleryCards = [
-  {
-    id: "01",
-    title: "Story",
-    subtitle: "Origin & Direction",
-    description: "A guided read of how I think, build, and grow.",
-    tag: "NARRATIVE",
-    bg: backgroundAsset,
-    hue: 200,
-    page: "story" as PageId,
-  },
-  {
-    id: "02",
-    title: "Timeline",
-    subtitle: "My Journey & Experience",
-    description: "Foundation years through CU Boulder Master's.",
-    tag: "JOURNEY",
-    bg: storyBackgroundAsset,
-    hue: 0,
-    page: "timeline" as PageId,
-  },
-  {
-    id: "03",
-    title: "Projects",
-    subtitle: "Selected Work & Case Studies",
-    description: "Auralize, Quantrisk, Savant, and more.",
-    tag: "WORK",
-    bg: backgroundAsset,
-    hue: 270,
-    page: "projects" as PageId,
-  },
-  {
-    id: "04",
-    title: "Contact",
-    subtitle: "Start a Conversation",
-    description: "If this story resonates, the next step is a call.",
-    tag: "CONNECT",
-    bg: storyBackgroundAsset,
-    hue: 320,
-    page: "contact" as PageId,
-  },
-] as const;
-
-const CARD_COUNT = galleryCards.length;
-const CARD_WIDTH = 280;
-const CARD_HEIGHT = 360;
-const CARD_GAP_ANGLE = 360 / CARD_COUNT;
-
 function formatCount(
   value: number,
   decimals = 0,
@@ -415,600 +291,6 @@ function buildOrbitRingText(label: string, radius: number, fontSize: number) {
   return Array.from({ length: repeatCount }, () => segment).join("");
 }
 
-type FlickerState = "on" | "off";
-
-type FlickerStep = {
-  state: FlickerState;
-  duration: number;
-};
-
-type FlickerTextOptions = {
-  element: HTMLElement;
-  flickerPattern: FlickerStep[];
-  glowColor?: string;
-  idleMin?: number;
-  idleMax?: number;
-};
-
-type FlickerStyleKey = "neon" | "led" | "retro";
-
-const FLICKER_STYLE_MAP: Record<FlickerStyleKey, { color: string; glow: string }> = {
-  neon: { color: "#F5C842", glow: "245, 200, 66" },
-  led: { color: "#d3e7ff", glow: "180, 220, 255" },
-  retro: { color: "#f2a34a", glow: "255, 160, 50" },
-};
-
-const DEFAULT_FLICKER_PATTERN: FlickerStep[] = [
-  { state: "off", duration: 80 },
-  { state: "on", duration: 60 },
-  { state: "off", duration: 40 },
-  { state: "on", duration: 100 },
-  { state: "off", duration: 30 },
-  { state: "on", duration: 50 },
-  { state: "on", duration: 1020 },
-];
-
-function getFlickerSpeedMultiplier(value: string | undefined) {
-  if (value === "fast") return 0.5;
-  if (value === "slow") return 1.5;
-  return 1;
-}
-
-export class FlickerText {
-  element: HTMLElement;
-  flickerPattern: FlickerStep[];
-  glowColor: string;
-  idleMin: number;
-  idleMax: number;
-  styleKey: FlickerStyleKey;
-  speedMultiplier: number;
-  repeatOnView: boolean;
-  idlePhaseOffset: number;
-  introPlayed = false;
-  isDestroyed = false;
-  isRunningBurst = false;
-  timeouts = new Set<number>();
-  observer: IntersectionObserver | null = null;
-
-  constructor({
-    element,
-    flickerPattern,
-    glowColor,
-    idleMin = 2000,
-    idleMax = 6000,
-  }: FlickerTextOptions) {
-    this.element = element;
-    this.speedMultiplier = getFlickerSpeedMultiplier(
-      element.dataset.flickerSpeed,
-    );
-    this.styleKey =
-      (element.dataset.flickerStyle as FlickerStyleKey | undefined) ?? "neon";
-    this.repeatOnView = element.dataset.flickerRepeat === "true";
-    const preset = FLICKER_STYLE_MAP[this.styleKey] ?? FLICKER_STYLE_MAP.neon;
-    this.glowColor = glowColor ?? preset.glow;
-    this.idleMin = Math.round(idleMin * this.speedMultiplier);
-    this.idleMax = Math.round(idleMax * this.speedMultiplier);
-    this.idlePhaseOffset = 240 + Math.round(Math.random() * 1300);
-    this.flickerPattern = flickerPattern.map((step) => ({
-      ...step,
-      duration: Math.round(step.duration * this.speedMultiplier),
-    }));
-
-    this.element.style.transition = "none";
-    this.element.style.willChange = "opacity, text-shadow";
-    this.element.style.color = preset.color;
-    this.applyState("off", 0.08);
-    this.setupObserver();
-    this.start();
-  }
-
-  schedule(callback: () => void, delay: number) {
-    const timeoutId = window.setTimeout(() => {
-      this.timeouts.delete(timeoutId);
-      callback();
-    }, delay);
-    this.timeouts.add(timeoutId);
-  }
-
-  applyState(state: FlickerState, opacityJitter?: number) {
-    if (state === "off") {
-      this.element.style.opacity = String(opacityJitter ?? 0.08);
-      this.element.style.textShadow = "0 0 4px rgba(245,200,66,0.1)";
-      return;
-    }
-
-    this.element.style.opacity = String(opacityJitter ?? 1);
-    this.element.style.textShadow = `0 0 10px rgba(${this.glowColor}, 0.9), 0 0 20px rgba(${this.glowColor}, 0.7), 0 0 40px rgba(${this.glowColor}, 0.5), 0 0 80px rgba(${this.glowColor}, 0.3)`;
-  }
-
-  runPattern(pattern: FlickerStep[], done?: () => void, index = 0) {
-    if (this.isDestroyed) return;
-    if (index >= pattern.length) {
-      this.applyState("on", 1);
-      done?.();
-      return;
-    }
-
-    const step = pattern[index];
-    const intensity =
-      step.state === "off"
-        ? 0.06 + Math.random() * 0.06
-        : 0.88 + Math.random() * 0.12;
-
-    this.applyState(step.state, intensity);
-    this.schedule(() => this.runPattern(pattern, done, index + 1), step.duration);
-  }
-
-  playIntro() {
-    this.isRunningBurst = true;
-    this.runPattern(this.flickerPattern, () => {
-      this.introPlayed = true;
-      this.isRunningBurst = false;
-      this.scheduleAmbientBurst();
-    });
-  }
-
-  scheduleAmbientBurst() {
-    if (this.isDestroyed || this.isRunningBurst) return;
-    const delay =
-      this.idleMin +
-      this.idlePhaseOffset +
-      Math.round(Math.random() * (this.idleMax - this.idleMin));
-
-    this.schedule(() => {
-      if (this.isDestroyed || this.isRunningBurst) return;
-      this.isRunningBurst = true;
-      const burstPattern: FlickerStep[] = [
-        { state: "off", duration: 22 + Math.round(Math.random() * 18) },
-        { state: "on", duration: 14 + Math.round(Math.random() * 14) },
-        { state: "off", duration: 10 + Math.round(Math.random() * 14) },
-        { state: "on", duration: 16 + Math.round(Math.random() * 18) },
-      ];
-
-      this.runPattern(
-        burstPattern.map((step) => ({
-          ...step,
-          duration: Math.round(step.duration * this.speedMultiplier),
-        })),
-        () => {
-          this.isRunningBurst = false;
-          this.applyState("on", 1);
-          this.scheduleAmbientBurst();
-        },
-      );
-    }, delay);
-  }
-
-  setupObserver() {
-    if (!this.repeatOnView || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          this.clearTimers();
-          this.introPlayed = false;
-          this.applyState("off", 0.08);
-          this.start();
-        });
-      },
-      { threshold: 0.55 },
-    );
-
-    this.observer.observe(this.element);
-  }
-
-  start() {
-    if (this.isDestroyed || this.introPlayed) return;
-    this.playIntro();
-  }
-
-  clearTimers() {
-    this.timeouts.forEach((timeoutId) => window.clearTimeout(timeoutId));
-    this.timeouts.clear();
-    this.isRunningBurst = false;
-  }
-
-  destroy() {
-    this.isDestroyed = true;
-    this.clearTimers();
-    this.observer?.disconnect();
-    this.element.style.removeProperty("will-change");
-  }
-
-  static autoInit(root: ParentNode = document) {
-    return Array.from(root.querySelectorAll<HTMLElement>(".flicker-text")).map(
-      (element) => {
-        const delay = Number(element.dataset.flickerDelay ?? "0");
-        const instance = new FlickerText({
-          element,
-          flickerPattern: DEFAULT_FLICKER_PATTERN,
-        });
-
-        if (delay > 0) {
-          instance.clearTimers();
-          instance.applyState("off", 0.08);
-          instance.schedule(() => instance.start(), delay);
-        }
-
-        return instance;
-      },
-    );
-  }
-}
-
-function InertiaGallery({
-  onViewProject,
-}: {
-  onViewProject: (index: number) => void;
-}) {
-  const rotationRef = useRef(0);
-  const targetRotRef = useRef(0);
-  const [activeCard, setActiveCard] = useState(2);
-  const activeCardRef = useRef(2);
-  const prevActiveRef = useRef(2);
-  const [infoVisible, setInfoVisible] = useState(true);
-  const isDragging = useRef(false);
-  const dragStartX = useRef(0);
-  const dragStartRot = useRef(0);
-  const velocityRef = useRef(0);
-  const lastDragX = useRef(0);
-  const lastDragTime = useRef(0);
-  const galleryRaf = useRef<number>(0);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const isSnapping = useRef(false);
-  const infoTimeoutRef = useRef(0);
-  const boxShadowTimeoutRef = useRef(0);
-  const snapClassTimeoutRef = useRef(0);
-  const tiltRafRef = useRef(0);
-  const tiltRef = useRef({ x: 0, y: 0, lerpX: 0, lerpY: 0 });
-
-  useEffect(() => {
-    rotationRef.current = -2 * CARD_GAP_ANGLE;
-    targetRotRef.current = -2 * CARD_GAP_ANGLE;
-    activeCardRef.current = 2;
-    prevActiveRef.current = 2;
-    setActiveCard(2);
-  }, []);
-
-  useEffect(() => {
-    const FRICTION = 0.92;
-    const SNAP_THRESHOLD = 0.15;
-    const LERP_SPEED = 0.12;
-
-    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-    const getSnapAngle = (currentRot: number) => {
-      const normalized = ((currentRot % 360) + 360) % 360;
-      const nearest = Math.round(normalized / CARD_GAP_ANGLE) * CARD_GAP_ANGLE;
-      const turns = Math.floor(currentRot / 360);
-      return turns * 360 + nearest;
-    };
-
-    const getActiveIndex = (rot: number) => {
-      const normalized = ((-rot % 360) + 360) % 360;
-      return Math.round(normalized / CARD_GAP_ANGLE) % CARD_COUNT;
-    };
-
-    const tick = () => {
-      if (!isDragging.current) {
-        if (Math.abs(velocityRef.current) > SNAP_THRESHOLD) {
-          targetRotRef.current += velocityRef.current;
-          velocityRef.current *= FRICTION;
-        } else if (!isSnapping.current && Math.abs(velocityRef.current) > 0) {
-          velocityRef.current = 0;
-          isSnapping.current = true;
-          targetRotRef.current = getSnapAngle(targetRotRef.current);
-        }
-      }
-
-      rotationRef.current = lerp(
-        rotationRef.current,
-        targetRotRef.current,
-        isDragging.current ? 0.85 : LERP_SPEED,
-      );
-
-      if (
-        isSnapping.current &&
-        Math.abs(rotationRef.current - targetRotRef.current) < 0.05
-      ) {
-        rotationRef.current = targetRotRef.current;
-        isSnapping.current = false;
-      }
-
-      const newActive = getActiveIndex(rotationRef.current);
-      if (newActive !== activeCardRef.current) {
-        activeCardRef.current = newActive;
-        setActiveCard(newActive);
-        setInfoVisible(false);
-        window.clearTimeout(infoTimeoutRef.current);
-        infoTimeoutRef.current = window.setTimeout(() => {
-          setInfoVisible(true);
-        }, 180);
-
-        if (newActive !== prevActiveRef.current) {
-          prevActiveRef.current = newActive;
-          const cards =
-            trackRef.current?.querySelectorAll<HTMLElement>(".gallery-card");
-          const activeEl = cards?.[newActive];
-          if (activeEl) {
-            activeEl.classList.remove("snap-pulse");
-            void activeEl.offsetWidth;
-            activeEl.classList.add("snap-pulse");
-            activeEl.style.boxShadow = `
-              0 30px 80px rgba(0,0,0,0.65),
-              0 0 0 1px rgba(200,169,110,0.9),
-              0 0 40px rgba(200,169,110,0.35)
-            `;
-            window.clearTimeout(boxShadowTimeoutRef.current);
-            boxShadowTimeoutRef.current = window.setTimeout(() => {
-              activeEl.style.boxShadow = "";
-            }, 350);
-            window.clearTimeout(snapClassTimeoutRef.current);
-            snapClassTimeoutRef.current = window.setTimeout(() => {
-              activeEl.classList.remove("snap-pulse");
-            }, 600);
-          }
-        }
-      }
-
-      if (trackRef.current) {
-        const cards =
-          trackRef.current.querySelectorAll<HTMLElement>(".gallery-card");
-        cards.forEach((card, i) => {
-          const cardAngle = i * CARD_GAP_ANGLE;
-          const angle = (rotationRef.current + cardAngle) % 360;
-          const normalizedAngle = ((angle % 360) + 360) % 360;
-          const rad = (normalizedAngle * Math.PI) / 180;
-          const SPREAD = 260;
-          const DEPTH = 120;
-          const x = Math.sin(rad) * SPREAD;
-          const z = Math.cos(rad) * DEPTH;
-          const normalizedZ = (z + DEPTH) / (DEPTH * 2);
-          const scale = 0.72 + normalizedZ * 0.28;
-          const opacity = 0.55 + normalizedZ * 0.45;
-          const y = -normalizedZ * 20;
-          const rotY = -Math.sin(rad) * 22;
-          const zIndex = Math.round(normalizedZ * 10);
-          const isActive = i === newActive;
-          const tiltX = isActive ? parseFloat(card.dataset.tiltX ?? "0") : 0;
-          const tiltY = isActive ? parseFloat(card.dataset.tiltY ?? "0") : 0;
-          const tiltStr = isActive
-            ? `rotateX(${tiltX}deg) rotateY(${rotY + tiltY}deg)`
-            : `rotateY(${rotY}deg)`;
-
-          card.style.transform =
-            `translate(-50%, -50%) ` +
-            `translate3d(${x}px, ${y}px, ${z}px) ` +
-            `${tiltStr} ` +
-            `scale(${scale})`;
-          card.style.opacity = String(opacity);
-          card.style.zIndex = String(zIndex);
-          card.classList.toggle("is-active", isActive);
-        });
-      }
-
-      galleryRaf.current = window.requestAnimationFrame(tick);
-    };
-
-    galleryRaf.current = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(galleryRaf.current);
-      window.clearTimeout(infoTimeoutRef.current);
-      window.clearTimeout(boxShadowTimeoutRef.current);
-      window.clearTimeout(snapClassTimeoutRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (window.innerWidth <= 600) return;
-
-    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-    const handleMouseMove = (event: MouseEvent) => {
-      const activeEl = trackRef.current?.querySelector<HTMLElement>(
-        ".gallery-card.is-active",
-      );
-      if (!activeEl) return;
-
-      const rect = activeEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-
-      tiltRef.current.x = ((event.clientY - cy) / (rect.height / 2)) * -6;
-      tiltRef.current.y = ((event.clientX - cx) / (rect.width / 2)) * 8;
-    };
-
-    const animateTilt = () => {
-      tiltRef.current.lerpX = lerp(tiltRef.current.lerpX, tiltRef.current.x, 0.08);
-      tiltRef.current.lerpY = lerp(tiltRef.current.lerpY, tiltRef.current.y, 0.08);
-
-      const activeEl = trackRef.current?.querySelector<HTMLElement>(
-        ".gallery-card.is-active",
-      );
-      if (activeEl && !isDragging.current) {
-        activeEl.dataset.tiltX = String(tiltRef.current.lerpX);
-        activeEl.dataset.tiltY = String(tiltRef.current.lerpY);
-      }
-
-      tiltRafRef.current = window.requestAnimationFrame(animateTilt);
-    };
-
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    tiltRafRef.current = window.requestAnimationFrame(animateTilt);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.cancelAnimationFrame(tiltRafRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (window.innerWidth <= 600) return;
-
-    const handleWheel = (event: WheelEvent) => {
-      if (!trackRef.current) return;
-      const rect = trackRef.current.getBoundingClientRect();
-      const inView = rect.top < window.innerHeight && rect.bottom > 0;
-      if (!inView) return;
-
-      event.preventDefault();
-      const WHEEL_SENSITIVITY = 0.18;
-      velocityRef.current += event.deltaY * WHEEL_SENSITIVITY * 0.01;
-      velocityRef.current = Math.max(Math.min(velocityRef.current, 8), -8);
-      isSnapping.current = false;
-    };
-
-    window.addEventListener("wheel", handleWheel, { passive: false });
-    return () => {
-      window.removeEventListener("wheel", handleWheel);
-    };
-  }, []);
-
-  const handleDragStart = (clientX: number) => {
-    isDragging.current = true;
-    isSnapping.current = false;
-    dragStartX.current = clientX;
-    dragStartRot.current = targetRotRef.current;
-    lastDragX.current = clientX;
-    lastDragTime.current = performance.now();
-    velocityRef.current = 0;
-  };
-
-  const handleDragMove = (clientX: number) => {
-    if (!isDragging.current) return;
-    const now = performance.now();
-    const dt = now - lastDragTime.current;
-    const delta = clientX - dragStartX.current;
-    const DRAG_SENSITIVITY = 0.35;
-    targetRotRef.current = dragStartRot.current + delta * DRAG_SENSITIVITY;
-
-    if (dt > 0) {
-      const instantVelocity = (clientX - lastDragX.current) * DRAG_SENSITIVITY;
-      velocityRef.current = velocityRef.current * 0.6 + instantVelocity * 0.4;
-    }
-
-    lastDragX.current = clientX;
-    lastDragTime.current = now;
-  };
-
-  const handleDragEnd = () => {
-    isDragging.current = false;
-  };
-
-  return (
-    <div className="inertia-gallery-scene">
-      <div className="gallery-scene-scrim" aria-hidden="true" />
-      <div className="gallery-glow" aria-hidden="true" />
-      <div
-        ref={trackRef}
-        className="gallery-track"
-        onMouseDown={(e) => {
-          e.preventDefault();
-          handleDragStart(e.clientX);
-        }}
-        onMouseMove={(e) => handleDragMove(e.clientX)}
-        onMouseUp={handleDragEnd}
-        onMouseLeave={() => {
-          if (isDragging.current) handleDragEnd();
-        }}
-        onTouchStart={(e) => handleDragStart(e.touches[0].clientX)}
-        onTouchMove={(e) => handleDragMove(e.touches[0].clientX)}
-        onTouchEnd={handleDragEnd}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-            e.preventDefault();
-            targetRotRef.current -= CARD_GAP_ANGLE;
-            velocityRef.current = 0;
-            isSnapping.current = false;
-          }
-          if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-            e.preventDefault();
-            targetRotRef.current += CARD_GAP_ANGLE;
-            velocityRef.current = 0;
-            isSnapping.current = false;
-          }
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onViewProject(activeCard);
-          }
-        }}
-        tabIndex={0}
-        role="listbox"
-        aria-label="Project gallery"
-      >
-        {galleryCards.map((card, i) => (
-          <div
-            key={card.id}
-            className="gallery-card"
-            data-cursor="hover"
-            data-index={i}
-            aria-selected={activeCard === i}
-            onClick={() => {
-              if (i !== activeCard) {
-                const delta = i - activeCard;
-                let steps = delta;
-                if (Math.abs(delta) > CARD_COUNT / 2) {
-                  steps = delta > 0 ? delta - CARD_COUNT : delta + CARD_COUNT;
-                }
-                targetRotRef.current -= steps * CARD_GAP_ANGLE;
-                velocityRef.current = 0;
-                isSnapping.current = false;
-              }
-            }}
-            style={{ cursor: i !== activeCard ? "pointer" : "default" }}
-          >
-            <div
-              className="gallery-card-bg"
-              style={{
-                backgroundImage: `url(${card.bg})`,
-                filter: `hue-rotate(${card.hue}deg) saturate(0.9) contrast(1.02) brightness(0.8)`,
-              }}
-            />
-            <div className="gallery-card-overlay" />
-            <div className="gallery-card-content">
-              <span className="gallery-card-number">{card.id}</span>
-              <h3 className="gallery-card-title">{card.title}</h3>
-            </div>
-            <div className="gallery-card-shimmer" aria-hidden="true" />
-          </div>
-        ))}
-      </div>
-
-      <div className={`gallery-info${infoVisible ? " is-visible" : ""}`}>
-        <div className="gallery-info-rule" aria-hidden="true" />
-        <span className="gallery-info-label">Current Selection</span>
-        <span className="gallery-info-tag">[ {galleryCards[activeCard]?.tag} ]</span>
-        <h2 className="gallery-info-title">{galleryCards[activeCard]?.title}</h2>
-        <p className="gallery-info-subtitle">{galleryCards[activeCard]?.subtitle}</p>
-        <p className="gallery-info-desc">{galleryCards[activeCard]?.description}</p>
-        <div className="gallery-counter">
-          <span className="gallery-counter-rule" aria-hidden="true" />
-          <span className="gallery-counter-text">
-            {String(activeCard + 1).padStart(2, "0")}
-            <span className="gallery-counter-sep"> / </span>
-            {String(CARD_COUNT).padStart(2, "0")}
-          </span>
-          <span className="gallery-counter-rule" aria-hidden="true" />
-        </div>
-        <button
-          className="gallery-cta"
-          onClick={() => onViewProject(activeCard)}
-          aria-label={`View ${galleryCards[activeCard]?.title}`}
-        >
-          View {galleryCards[activeCard]?.title}
-          <span aria-hidden="true">&rarr;</span>
-        </button>
-      </div>
-
-      <p className="gallery-hint">
-        Drag to spin the gallery, then release to feel the inertia.
-      </p>
-    </div>
-  );
-}
 
 function PortfolioMenuGallery({
   items,
@@ -1385,9 +667,6 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [orbitLoading, setOrbitLoading] = useState(false);
   const [orbitDone, setOrbitDone] = useState(false);
-  const [audioReady, setAudioReady] = useState(false);
-  const [audioPlaying, setAudioPlaying] = useState(false);
-  const [devSoundMuted, setDevSoundMuted] = useState(true);
   const [revealReady, setRevealReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFocusIndex, setMenuFocusIndex] = useState(0);
@@ -1413,8 +692,6 @@ export default function App() {
   const ringLerpY = useRef(0);
   const rippleTimeoutRef = useRef<number | null>(null);
   const cursorRafRef = useRef<number>(0);
-  const playerRef = useRef<{ playVideo: () => void; pauseVideo: () => void } | null>(null);
-  const shouldAutoplayRef = useRef(false);
   const vinylRotationRef = useRef(0);
   const spinSpeedRef = useRef(0);
   const vinylRafRef = useRef<number>(0);
@@ -1434,6 +711,9 @@ export default function App() {
     () => pages.findIndex((page) => page.id === activePage),
     [activePage],
   );
+
+  const mixtape = useMixtape(activePage);
+  const audioPlaying = mixtape.playing;
 
   const menuActiveItem =
     portfolioMenuItems[menuSelectedIndex] ?? portfolioMenuItems[0];
@@ -1607,9 +887,12 @@ export default function App() {
     };
   }, [storyActive, orbitLoading]);
 
+  const [cursorReady, setCursorReady] = useState(false);
+
   useEffect(() => {
     const finePointer = window.matchMedia("(pointer: fine)");
     if (!finePointer.matches) return;
+    setCursorReady(true);
 
     const onMouseMove = (e: MouseEvent) => {
       cursorX.current = e.clientX;
@@ -1793,11 +1076,6 @@ export default function App() {
       setOrbitDone(false);
       setStoryActive(true);
       setActivePage("story");
-      shouldAutoplayRef.current = false;
-      if (!devSoundMuted && audioReady && playerRef.current) {
-        playerRef.current.playVideo();
-        setAudioPlaying(true);
-      }
       window.dispatchEvent(new CustomEvent("preloaderDone"));
       window.setTimeout(() => {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1992,7 +1270,9 @@ export default function App() {
       exitTimeline?.kill();
       ctx.revert();
     };
-  }, [audioReady, audioPlaying, devSoundMuted, orbitLoading, orbitRings]);
+    // Deliberately not depending on audio state: anything that changes mid-run
+    // restarts the 4.2s loader from zero.
+  }, [orbitLoading, orbitRings]);
 
   useEffect(() => {
     if (!storyActive || !autoScrollEnabled) {
@@ -2048,81 +1328,6 @@ export default function App() {
       });
     };
   }, [storyActive, autoScrollEnabled]);
-
-  useEffect(() => {
-    if (window.YT?.Player) {
-      if (!playerRef.current) {
-        playerRef.current = new window.YT.Player("youtube-soundtrack-player", {
-          videoId: soundtrackVideoId,
-          playerVars: {
-            autoplay: 0,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            modestbranding: 1,
-            playsinline: 1,
-            rel: 0,
-          },
-          events: {
-            onReady: () => {
-              setAudioReady(true);
-              if (shouldAutoplayRef.current) {
-                playerRef.current?.playVideo();
-                setAudioPlaying(true);
-              }
-            },
-            onStateChange: (event) => {
-              setAudioPlaying(
-                event.data === window.YT?.PlayerState.PLAYING,
-              );
-            },
-          },
-        });
-      }
-
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://www.youtube.com/iframe_api";
-    script.async = true;
-    document.body.appendChild(script);
-
-    window.onYouTubeIframeAPIReady = () => {
-      if (!window.YT?.Player || playerRef.current) {
-        return;
-      }
-
-      playerRef.current = new window.YT.Player("youtube-soundtrack-player", {
-        videoId: soundtrackVideoId,
-        playerVars: {
-          autoplay: 0,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          rel: 0,
-        },
-        events: {
-          onReady: () => {
-            setAudioReady(true);
-            if (shouldAutoplayRef.current) {
-              playerRef.current?.playVideo();
-              setAudioPlaying(true);
-            }
-          },
-          onStateChange: (event) => {
-            setAudioPlaying(event.data === window.YT?.PlayerState.PLAYING);
-          },
-        },
-      });
-    };
-
-    return () => {
-      window.onYouTubeIframeAPIReady = undefined;
-    };
-  }, []);
 
   useEffect(() => {
     const TARGET_SPEED = 0.45;
@@ -2376,15 +1581,6 @@ export default function App() {
     };
   }, [menuOpen, menuSelectedIndex]);
 
-  useEffect(() => {
-    if (!revealReady) return;
-
-    const flickerInstances = FlickerText.autoInit();
-    return () => {
-      flickerInstances.forEach((instance) => instance.destroy());
-    };
-  }, [revealReady]);
-
   const introProgress = Math.min(scrollY / viewportHeight, 1);
   const overlayOpacity = 0.18 + introProgress * 0.36;
 
@@ -2407,24 +1603,6 @@ export default function App() {
     orbitExitRef.current?.();
   };
 
-  const toggleSoundtrack = () => {
-    if (!audioReady || !playerRef.current) {
-      return;
-    }
-
-    if (audioPlaying) {
-      shouldAutoplayRef.current = false;
-      playerRef.current.pauseVideo();
-      setAudioPlaying(false);
-      return;
-    }
-
-    setDevSoundMuted(false);
-    shouldAutoplayRef.current = true;
-    playerRef.current.playVideo();
-    setAudioPlaying(true);
-  };
-
   const goToPage = (page: PageId) => {
     setActivePage(page);
   };
@@ -2434,7 +1612,7 @@ export default function App() {
 
   return (
     <div
-      className={`page-shell${storyActive ? " story-active" : ""}${revealReady ? " reveal-ready" : ""}`}
+      className={`page-shell${storyActive ? " story-active" : ""}${revealReady ? " reveal-ready" : ""}${cursorReady ? " cursor-ready" : ""}`}
     >
       <div className={`dir-cursor-wrap dir-cursor-wrap--${cursorState}`}>
         <div ref={cursorRingRef} className="dir-cursor-ring" aria-hidden="true" />
@@ -2551,7 +1729,6 @@ export default function App() {
         </div>
       ) : null}
       <div className="intro-veil" aria-hidden="true" />
-      <div id="youtube-soundtrack-player" className="youtube-soundtrack-player" />
 
       {storyActive ? (
         <>
@@ -2641,94 +1818,16 @@ export default function App() {
       ) : null}
 
       {storyActive ? (
-        <div
-          ref={vinylPlayerRef}
-          className={`vinyl-player is-expanded${audioPlaying ? " is-playing" : ""}`}
-          aria-label="Soundtrack player"
-        >
-          <div className="vinyl-expanded-panel" aria-hidden="false">
-            <div className="vinyl-full-disc-wrap">
-              <div className="vinyl-sleeve-clip">
-                <div className="vinyl-sleeve">
-                  <div className="vinyl-sleeve-art">
-                    <div className="vinyl-sleeve-gradient" />
-                    <div className="vinyl-sleeve-title-block">
-                      <span className="vinyl-sleeve-artist">{albumData.artist}</span>
-                      <span className="vinyl-sleeve-name">{albumData.title}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className={`vinyl-full-disc${audioPlaying ? " is-out" : ""}`}>
-                <div ref={vinylDiscRef} className="vinyl-disc-spinner">
-                  <div className="vinyl-disc vinyl-disc--large">
-                    <div className="vinyl-groove vinyl-groove--1" />
-                    <div className="vinyl-groove vinyl-groove--2" />
-                    <div className="vinyl-groove vinyl-groove--3" />
-                    <div className="vinyl-groove vinyl-groove--4" />
-                    <div className="vinyl-groove vinyl-groove--5" />
-                    <div className="vinyl-groove vinyl-groove--6" />
-                    <div className="vinyl-sheen" aria-hidden="true" />
-                    <div className="vinyl-center-label vinyl-center-label--large">
-                      <span className="vinyl-label-title">{albumData.title}</span>
-                      <span className="vinyl-center-dot" />
-                      <span className="vinyl-label-artist">{albumData.artist}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="vinyl-controls">
-              <div className="vinyl-track-info">
-                <span className="vinyl-track-title">{albumData.title}</span>
-                <span className="vinyl-track-artist">{albumData.artist}</span>
-              </div>
-
-              <button
-                className="vinyl-play-btn"
-                onClick={toggleSoundtrack}
-                aria-label={audioPlaying ? "Pause soundtrack" : "Play soundtrack"}
-                disabled={!audioReady}
-              >
-                {audioPlaying ? (
-                  <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true">
-                    <rect x="0" y="0" width="4" height="16" rx="1" fill="currentColor" />
-                    <rect x="10" y="0" width="4" height="16" rx="1" fill="currentColor" />
-                  </svg>
-                ) : (
-                  <svg
-                    width="13"
-                    height="15"
-                    viewBox="0 0 13 15"
-                    fill="none"
-                    style={{ marginLeft: "2px" }}
-                    aria-hidden="true"
-                  >
-                    <path d="M0 0L13 7.5L0 15V0Z" fill="currentColor" />
-                  </svg>
-                )}
-              </button>
-            </div>
-
-            <div className={`vinyl-waveform${audioPlaying ? " is-active" : ""}`} aria-hidden="true">
-              {vinylWaveBars.map((bar) => (
-                <div
-                  key={bar.key}
-                  className="vinyl-wave-bar"
-                  style={
-                    {
-                      animationDelay: bar.delay,
-                      "--bar-max": bar.max,
-                      "--bar-min": bar.min,
-                    } as CSSProperties
-                  }
-                />
-              ))}
-            </div>
-          </div>
-        </div>
+        <MixtapeDeck
+          track={mixtape.track}
+          trackIndex={mixtape.trackIndex}
+          playing={mixtape.playing}
+          progress={mixtape.progress}
+          duration={mixtape.duration}
+          onToggle={mixtape.toggle}
+          onSeek={mixtape.seek}
+          onSelect={(id) => setActivePage(id)}
+        />
       ) : null}
 
       <header className="landing-stage">
@@ -2874,23 +1973,37 @@ export default function App() {
                       width: "100%",
                     }}
                   />
-                  <ol className="timeline-track">
-                    {timeline.map((item) => (
+                  <ol className="role-track">
+                    {ROLES.map((role, index) => (
                       <li
-                        className="timeline-item dot-pop"
-                        key={item.year}
+                        className="role-item"
+                        key={`${role.org}-${role.period}`}
                         data-reveal
-                        data-reveal-delay={item === timeline[0] ? 0 : item === timeline[1] ? 150 : 300}
+                        data-reveal-delay={Math.min(index, 4) * 90}
                       >
-                        <p className="timeline-year">{item.year}</p>
-                        <h3
-                          className="timeline-title"
-                          data-reveal="clip-wipe"
-                          data-reveal-delay={item === timeline[0] ? 100 : item === timeline[1] ? 250 : 400}
-                        >
-                          {item.title}
-                        </h3>
-                        <p className="text-scrim">{item.detail}</p>
+                        <div className="role-rail" aria-hidden="true">
+                          <span className="role-dot" />
+                        </div>
+                        <div className="role-body">
+                          <p className="role-period">{role.period}</p>
+                          <h3 className="role-title">{role.title}</h3>
+                          <p className="role-org">
+                            {role.org} <span className="role-kind">· {role.kind}</span>
+                          </p>
+                          <p className="role-place">{role.place}</p>
+                          <ul className="role-points">
+                            {role.points.map((point) => (
+                              <li key={point}>{point}</li>
+                            ))}
+                          </ul>
+                          <div className="role-stack">
+                            {role.stack.map((item) => (
+                              <span key={item} className="role-chip">
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
                       </li>
                     ))}
                   </ol>

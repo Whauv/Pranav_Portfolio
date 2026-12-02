@@ -258,9 +258,10 @@ export function MilestoneTimeline() {
                           y={baselineY}
                           textAnchor="middle"
                           dominantBaseline="central"
-                          fontSize={isActive ? "15" : "13"}
+                          className="mtl-node-index"
+                          fontSize={isActive ? "13" : "11"}
                         >
-                          {step.emoji}
+                          {String(index + 1).padStart(2, "0")}
                         </text>
 
                         <text
@@ -297,7 +298,7 @@ export function MilestoneTimeline() {
 
               <h3 className="mtl-detail-title">{activeStep.label}</h3>
               <div className="mtl-detail-summary-block" aria-live="polite">
-                <span className="mtl-detail-summary-label">Project overview</span>
+                <span className="mtl-detail-summary-label">{activeStep.tag}</span>
                 <p className="mtl-detail-desc">{activeStep.description}</p>
               </div>
 
