@@ -2,22 +2,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TRACKS, type PageId } from "../content/tracks";
 
 // Drives --bass on <html> from live frequency data so CSS can react to the mix.
-export function useMixtape(activePage: PageId) {
+//
+// The track is deliberately NOT derived from the active page: navigating
+// between chapters used to restart the audio every time. Playback only
+// changes when the listener changes it, or when a track runs out and the
+// next one takes over.
+export function useMixtape() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const binsRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const rafRef = useRef(0);
   const smoothedRef = useRef(0);
+  /** Set when a track change should carry playback across the swap. */
+  const resumeRef = useRef(false);
 
+  const [trackIndex, setTrackIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  const trackIndex = Math.max(0, TRACKS.findIndex((t) => t.id === activePage));
   const track = TRACKS[trackIndex];
 
-  const sourceFor = useCallback((item: typeof track) => {
+  const sourceFor = useCallback((item: (typeof TRACKS)[number]) => {
     const probe = audioRef.current;
     const opusOk = probe?.canPlayType('audio/webm; codecs="opus"');
     return opusOk === "probably" || opusOk === "maybe"
@@ -28,7 +35,8 @@ export function useMixtape(activePage: PageId) {
   useEffect(() => {
     const audio = new Audio();
     audio.preload = "none";
-    audio.loop = true;
+    // Not looping: the mixtape rolls on to the next side instead.
+    audio.loop = false;
     audio.crossOrigin = "anonymous";
     audio.volume = 0.7;
     audioRef.current = audio;
@@ -39,29 +47,37 @@ export function useMixtape(activePage: PageId) {
     };
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
+    const onEnded = () => {
+      resumeRef.current = true;
+      setTrackIndex((i) => (i + 1) % TRACKS.length);
+    };
 
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onEnded);
 
     return () => {
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("ended", onEnded);
       audio.pause();
       audio.src = "";
     };
   }, []);
 
-  // Swap source when the chapter changes, keeping play state.
+  // Load whichever track is selected, and keep playing if we were playing.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !track) return;
 
-    const wasPlaying = !audio.paused;
+    const shouldResume = resumeRef.current || !audio.paused;
+    resumeRef.current = false;
+
     audio.src = sourceFor(track);
     setProgress(0);
-    if (wasPlaying) void audio.play().catch(() => undefined);
+    if (shouldResume) void audio.play().catch(() => undefined);
   }, [sourceFor, track]);
 
   useEffect(() => {
@@ -92,6 +108,30 @@ export function useMixtape(activePage: PageId) {
     };
   }, []);
 
+  const buildGraph = useCallback(() => {
+    // The graph can only be built inside a user gesture.
+    if (ctxRef.current) return;
+
+    const AudioCtx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    const ctx = new AudioCtx();
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const source = ctx.createMediaElementSource(audio);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.8;
+    source.connect(analyser);
+    analyser.connect(ctx.destination);
+
+    ctxRef.current = ctx;
+    analyserRef.current = analyser;
+    binsRef.current = new Uint8Array(analyser.frequencyBinCount);
+  }, []);
+
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -101,29 +141,33 @@ export function useMixtape(activePage: PageId) {
       return;
     }
 
-    // The graph can only be built inside a user gesture.
-    if (!ctxRef.current) {
-      const AudioCtx =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(audio);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 128;
-      analyser.smoothingTimeConstant = 0.8;
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      ctxRef.current = ctx;
-      analyserRef.current = analyser;
-      binsRef.current = new Uint8Array(analyser.frequencyBinCount);
-    }
-
-    void ctxRef.current.resume();
+    buildGraph();
+    void ctxRef.current?.resume();
     if (!audio.src) audio.src = sourceFor(track);
     void audio.play().catch(() => undefined);
-  }, [sourceFor, track]);
+  }, [buildGraph, sourceFor, track]);
+
+  /** Picking a side from the tracklist is the one navigation that does
+   *  change the music, because the listener asked for it. */
+  const selectTrack = useCallback(
+    (id: PageId) => {
+      const next = TRACKS.findIndex((t) => t.id === id);
+      if (next < 0) return;
+
+      if (next === trackIndex) {
+        // Same side: treat it as "start this", not "restart this".
+        const audio = audioRef.current;
+        if (audio?.paused) toggle();
+        return;
+      }
+
+      buildGraph();
+      void ctxRef.current?.resume();
+      resumeRef.current = true;
+      setTrackIndex(next);
+    },
+    [buildGraph, toggle, trackIndex],
+  );
 
   const seek = useCallback((ratio: number) => {
     const audio = audioRef.current;
@@ -131,5 +175,14 @@ export function useMixtape(activePage: PageId) {
     audio.currentTime = ratio * audio.duration;
   }, []);
 
-  return { track, trackIndex, playing, progress, duration, toggle, seek };
+  return {
+    track,
+    trackIndex,
+    playing,
+    progress,
+    duration,
+    toggle,
+    seek,
+    selectTrack,
+  };
 }

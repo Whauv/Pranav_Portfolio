@@ -18,8 +18,12 @@ export interface TimelineStep {
   label: string;
   tag: string;
   description: string;
+  /** One verifiable outcome, shown above the copy. */
+  result: string;
+  flagship: boolean;
   url: string;
-  githubUrl: string;
+  /** Null when the repo is not public. */
+  githubUrl: string | null;
   stars: number;
   topics: string[];
   createdAt: string;
@@ -29,16 +33,21 @@ export interface TimelineStep {
 const OWNER = "Whauv";
 
 function stepFromProject(project: Project, repo?: GitHubRepo): TimelineStep {
-  const githubUrl = repo?.html_url ?? `https://github.com/${OWNER}/${project.repo}`;
+  // Savant has no public repo, so there is nothing to link to.
+  const githubUrl = project.repo
+    ? repo?.html_url ?? `https://github.com/${OWNER}/${project.repo}`
+    : null;
   const createdAt = repo?.created_at ?? new Date().toISOString();
 
   return {
-    id: project.repo,
+    id: project.repo || project.name.toLowerCase(),
     year: new Date(createdAt).getFullYear().toString(),
     label: project.name,
     tag: project.type,
     description: project.copy,
-    url: project.live ?? repo?.homepage ?? githubUrl,
+    result: project.result,
+    flagship: Boolean(project.flagship),
+    url: project.live ?? repo?.homepage ?? githubUrl ?? "",
     githubUrl,
     stars: repo?.stargazers_count ?? 0,
     topics: project.stack,
@@ -65,11 +74,13 @@ export async function fetchGitHubTimelineSteps(): Promise<TimelineStep[]> {
     // Offline or rate-limited: the curated copy still stands on its own.
   }
 
+  // Flagships lead; the rest fall back to chronological order.
   return PROJECTS.map((project) =>
     stepFromProject(project, byName.get(project.repo.toLowerCase())),
-  ).sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-  );
+  ).sort((a, b) => {
+    if (a.flagship !== b.flagship) return a.flagship ? -1 : 1;
+    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  });
 }
 
 export const FALLBACK_TIMELINE_STEPS: TimelineStep[] = PROJECTS.map((project) =>

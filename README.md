@@ -83,14 +83,20 @@ That script (`scripts/optimize-assets.mjs`) produces:
   small one.
 - **Audio** → Opus/WebM at 64k (primary) plus an MP3 VBR ~100k fallback for
   browsers without Opus-in-WebM. `useMixtape` picks via `canPlayType`.
+- **Backgrounds** → VP9/WebM (primary) plus H.264/MP4, and a WebP poster
+  frame from frame one. Drop a `.gif`, `.mp4` or `.mov` in
+  `assets-src/video/` and the `BackgroundLoop` component picks whichever
+  source the browser supports.
 
 To add a photo, drop it in `assets-src/photos/`, run the script, and add its
 base name to `PHOTOS` in `src/content/profile.ts`.
 
 ## Notes
 
-- The animated backgrounds still come from externally hosted Behance GIFs and
-  should be replaced with a self-hosted loop.
+- The animated backgrounds are self-hosted video. They began as two Behance
+  GIFs totalling **53 MB** served from a third-party CDN; as VP9/H.264 they
+  are **1.3 MB**. The artwork itself is still somebody else's — sort out
+  rights, or swap in your own footage, before deploying publicly.
 - Audio starts only on an explicit click, so browser autoplay rules do not
   apply. The Web Audio graph is built inside that first gesture.
 - The soundtrack files are commercial tracks; sort out licensing before

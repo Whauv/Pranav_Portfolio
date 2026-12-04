@@ -30,11 +30,10 @@ export const ROLES: Role[] = [
     period: "Aug 2025 — Dec 2025",
     place: "Boulder, CO · Remote",
     points: [
-      "Built AI-driven tooling aimed squarely at user experience rather than model metrics.",
-      "Shipped dashboards that turned raw product data into decisions people actually made.",
-      "Worked across engineering and product to test and refine features before launch.",
+      "XGBoost and logistic regression over 50,000+ user sessions, contributing to a 28% lift in conversion rate.",
+      "Measurement frameworks for three product experiments, contributing to a 25% improvement in retention.",
     ],
-    stack: ["Python", "Dashboards", "Product Analytics"],
+    stack: ["XGBoost", "Python", "Experimentation", "Product Analytics"],
   },
   {
     org: "University of Colorado Boulder",
@@ -43,10 +42,9 @@ export const ROLES: Role[] = [
     period: "Feb 2025 — Aug 2025",
     place: "Boulder, CO · Hybrid",
     points: [
-      "Built a spectral CNN that learns spectral correlations of a target, including which channels matter and what the signal shape looks like.",
-      "Supported 2D, 3D, and spectral CNN models for multispectral imagery, reaching 85% classification accuracy.",
-      "Designed a time-distributed CNN on synthetic data for sequential target detection.",
-      "Defined and evaluated accuracy and ROC metrics across both spatial and spectral models.",
+      "Cut training cycle time by 30% and improved F1 by 15% through iterative evaluation and workflow changes.",
+      "Spectral CNNs across five bands and four environmental conditions, reaching 85% classification accuracy.",
+      "A time-distributed CNN on synthetic data for sequential target detection, scored on accuracy and ROC.",
     ],
     stack: ["PyTorch", "CNNs", "Multispectral Imaging", "Python"],
   },
@@ -57,7 +55,7 @@ export const ROLES: Role[] = [
     period: "Jul 2023 — May 2024",
     place: "Thane, Maharashtra, India",
     points: [
-      "Ran Stockwise, Boostbiz, and Startup Conclave across the 2023–24 term.",
+      "Mentored 100+ students across Stockwise, Boostbiz and Startup Conclave in the 2023–24 term.",
       "Boostbiz promoted small local businesses through the club's Instagram reels.",
       "Stockwise brought in Nexas Traders speakers on investing and financial independence.",
     ],
@@ -69,8 +67,11 @@ export const ROLES: Role[] = [
     kind: "Internship",
     period: "Dec 2022 — Feb 2023",
     place: "Remote",
-    points: ["Data manipulation with SQL and Excel across the AWS Academy track."],
-    stack: ["SQL", "Excel"],
+    points: [
+      "Python and SQL ETL over 100,000+ records, improving data accuracy by 65% through validation rules.",
+      "Automated the recurring transformations, cutting manual effort by 70%.",
+    ],
+    stack: ["Python", "SQL", "ETL"],
   },
   {
     org: "AICTE · AWS Academy",
@@ -79,10 +80,10 @@ export const ROLES: Role[] = [
     period: "Jul 2022 — Sep 2022",
     place: "Remote",
     points: [
-      "Trained AI models for real-world applications on AWS.",
-      "Hosted an e-commerce site on EC2, backed by S3.",
+      "TF-IDF and SVM text classification over 500,000+ documents, serving inference to 10,000+ users.",
+      "Deployed the workflows on EC2 and S3, cutting deployment time by 50%.",
     ],
-    stack: ["AWS", "EC2", "S3", "ML"],
+    stack: ["AWS", "EC2", "S3", "scikit-learn"],
   },
   {
     org: "AICTE · Palo Alto Networks",
@@ -91,9 +92,10 @@ export const ROLES: Role[] = [
     period: "Mar 2022 — May 2022",
     place: "Remote",
     points: [
-      "Cybersecurity fundamentals, hands-on with encryption processes and firewall configuration.",
+      "Risk-mitigation protocols across 5 enterprise systems, reducing known vulnerabilities by 75%.",
+      "Network security with Wireshark, Snort, AES, RSA and Cisco ASA across 500+ endpoints.",
     ],
-    stack: ["Security", "Networking", "HTTPS"],
+    stack: ["Wireshark", "Snort", "Cisco ASA", "AES/RSA"],
   },
 ];
 
@@ -101,68 +103,92 @@ export interface Project {
   name: string;
   repo: string;
   type: string;
+  /** One verifiable outcome. Not a feature list. */
+  result: string;
   copy: string;
   stack: string[];
   live?: string;
+  /** The three that lead the section. */
+  flagship?: boolean;
 }
 
 export const PROJECTS: Project[] = [
   {
-    name: "Quantrisk",
-    repo: "Quantrisk",
-    type: "Regime-aware portfolio analytics",
-    copy: "Portfolio risk built around hidden Markov regime detection — the model decides which market you are in before it decides what your exposure means.",
-    stack: ["Python", "HMM", "Market Data"],
-  },
-  {
-    name: "Auralize",
-    repo: "Auralize",
-    type: "Music as a visual system",
-    copy: "Reads tempo, frequency and mood out of a track and drives a living visual system from them. The closest thing here to how this site now works.",
-    stack: ["TypeScript", "Web Audio", "Canvas"],
-    live: "https://auralizee.vercel.app/",
-  },
-  {
-    name: "PackGraph-Lab",
-    repo: "PackGraph-Lab",
-    type: "Dependency graph analysis",
-    copy: "Treats a package ecosystem as a graph problem and asks what breaks, what is load-bearing, and what nobody noticed was load-bearing.",
-    stack: ["Python", "Graphs"],
+    name: "BundleGraph",
+    repo: "BundleGraph",
+    type: "Agentic commerce with guardrails",
+    result:
+      "Deployed and clickable. The model proposes a bundle, a deterministic engine vetoes it, and PayPal is only ever charged for the exact plan version the user approved.",
+    copy: "First-time podcasters buy $500 of gear that does not work together — two mics, one interface input, no second headphone jack. BundleGraph turns plain English into a compatibility-checked build and refuses to call anything unknown compatible.",
+    stack: ["FastAPI", "React", "PostgreSQL", "Groq", "PayPal"],
+    live: "https://bundlegraph.onrender.com",
+    flagship: true,
   },
   {
     name: "BriefBiz",
     repo: "BriefBiz",
-    type: "Automated business intelligence",
-    copy: "Turns scattered business signal into a brief somebody will actually read on a Monday morning.",
-    stack: ["Python", "NLP"],
+    type: "Retrieval over a document estate",
+    result:
+      "Answers business questions across 50,000+ structured and unstructured documents, containerized end to end and shipped through CI/CD to Cloud Run.",
+    copy: "The piece of work here that is shaped like production: FastAPI, Celery workers, Elasticsearch, Postgres and Redis behind a React front end, built to be redeployed rather than demoed once.",
+    stack: ["FastAPI", "Celery", "Elasticsearch", "Postgres", "Docker"],
+    flagship: true,
   },
   {
-    name: "Forge",
-    repo: "Forge",
-    type: "Modular infrastructure",
-    copy: "Infrastructure that behaves like a system rather than a pile of scripts — composable pieces that hold their shape under change.",
-    stack: ["TypeScript"],
+    name: "Quantrisk",
+    repo: "Quantrisk",
+    type: "Regime-aware portfolio risk",
+    result:
+      "A Gaussian HMM labels every trading day bull, bear, crisis or low-vol, VaR and CVaR are computed inside that regime, and the regime-aware allocation is backtested against a static benchmark.",
+    copy: "Most risk models assume one market. This one decides which market you are in first, then decides what your exposure means.",
+    stack: ["Python", "HMM", "yfinance", "FRED", "Streamlit"],
+    flagship: true,
   },
   {
-    name: "Daemon",
-    repo: "Daemon",
-    type: "Background intelligence",
-    copy: "Long-running agentic workflows that do their job without asking for attention.",
-    stack: ["Python", "Agents"],
-  },
-  {
-    name: "ARIA",
-    repo: "ARIA",
-    type: "Assistant architecture",
-    copy: "An assistant built around retrieval and intent rather than a single prompt, designed to stay coherent across a long conversation.",
-    stack: ["Python", "LLM", "RAG"],
+    name: "Savant",
+    repo: "",
+    type: "RAG research assistant",
+    result:
+      "First place in the HackCU 2026 MongoDB track — a RAG app answering with source citations at under 200 ms retrieval, built in 24 hours.",
+    copy: "Ingests documents, retrieves the passages that actually answer the question, and cites where each claim came from.",
+    stack: ["FastAPI", "Next.js", "Gemini Embeddings", "MongoDB Atlas"],
   },
   {
     name: "CodeWeave",
     repo: "CodeWeave",
-    type: "Code understanding",
-    copy: "Reads a codebase structurally instead of lexically, so the answers survive a refactor.",
-    stack: ["Python", "AST"],
+    type: "Codebase cartography",
+    result:
+      "Maps Python, TypeScript, Go and Java into a single dependency graph, then answers blast-radius queries: which files a change actually reaches.",
+    copy: "Reads a codebase structurally rather than lexically, overlays git history onto the graph, and tells you what a refactor is going to touch before you start it.",
+    stack: ["Python", "AST", "PyDriller", "D3.js", "Groq"],
+  },
+  {
+    name: "PackGraph-Lab",
+    repo: "PackGraph-Lab",
+    type: "Graph-native product intelligence",
+    result:
+      "A Neo4j graph of materials, suppliers and compliance evidence where any claim on a finished pack traces back to the datasheet that justified it.",
+    copy: "Packaging decisions are a graph problem pretending to be a spreadsheet problem. This treats them as one — scenario planning, supplier risk, and evidence you can follow backwards.",
+    stack: ["Neo4j", "Python", "Knowledge Graphs"],
+  },
+  {
+    name: "CurveCraft",
+    repo: "CurveCraft",
+    type: "Fixed-income analytics",
+    result:
+      "Nelson–Siegel and bootstrapped yield curves fitted to real Treasury data, served from FastAPI endpoints that respond in under 100 ms.",
+    copy: "Bond pricing, curve construction, duration, convexity, DV01 and key-rate risk — the building blocks, written to be inspected and tested rather than trusted.",
+    stack: ["Python", "NumPy", "Pandas", "FastAPI", "Plotly"],
+  },
+  {
+    name: "Auralize",
+    repo: "Auralize",
+    type: "Listening behaviour analytics",
+    result:
+      "Live at auralizee.vercel.app — pulls listening history from YouTube Music, Apple Music and Last.fm into one analytics surface.",
+    copy: "The closest project to how this site works: take a stream of music and turn it into something you can read.",
+    stack: ["FastAPI", "React", "TypeScript"],
+    live: "https://auralizee.vercel.app/",
   },
 ];
 

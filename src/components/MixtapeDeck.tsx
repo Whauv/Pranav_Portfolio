@@ -17,6 +17,8 @@ interface Props {
   onToggle: () => void;
   onSeek: (ratio: number) => void;
   onSelect: (id: PageId) => void;
+  /** The chapter being read, which no longer has to be the track playing. */
+  activePage: PageId;
 }
 
 export function MixtapeDeck({
@@ -28,6 +30,7 @@ export function MixtapeDeck({
   onToggle,
   onSeek,
   onSelect,
+  activePage,
 }: Props) {
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -102,9 +105,18 @@ export function MixtapeDeck({
           <li key={item.id}>
             <button
               type="button"
-              className={`deck-track${i === trackIndex ? " is-current" : ""}`}
+              className={
+                "deck-track" +
+                (i === trackIndex ? " is-current" : "") +
+                (item.id === activePage ? " is-page" : "")
+              }
               onClick={() => onSelect(item.id)}
-              aria-current={i === trackIndex}
+              aria-current={item.id === activePage ? "page" : undefined}
+              title={
+                i === trackIndex
+                  ? `Now playing · go to ${item.side}`
+                  : `Play ${item.title} · go to ${item.side}`
+              }
               data-cursor="hover"
             >
               <span className="deck-track-no">{item.no}</span>

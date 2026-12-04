@@ -2,34 +2,14 @@ import { gsap } from "gsap";
 import { type CSSProperties, type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import { ChatForm } from "./components/ChatForm";
 import { ClippedGallery } from "./components/ClippedGallery";
-import { MilestoneTimeline } from "./components/MilestoneTimeline";
+import { ProceduralBackdrop } from "./components/ProceduralBackdrop";
+import { ProjectGrid } from "./components/ProjectGrid";
 import { ParticleText } from "./components/ParticleText";
 import { VisitCounter } from "./components/VisitCounter";
 import { MixtapeDeck } from "./components/MixtapeDeck";
 import { ROLES } from "./content/profile";
 import { TRACKS, type PageId } from "./content/tracks";
 import { useMixtape } from "./lib/useMixtape";
-
-const storyMoments = [
-  {
-    label: "Origin",
-    title: "From Thane to Boulder, with a builder's instinct the whole way through.",
-    body:
-      "The path started in Maharashtra and now runs through Boulder, where I am completing a Master's in Data Science at the University of Colorado Boulder. The through-line has stayed the same: curiosity, systems, and a strong need to make ideas tangible.",
-  },
-  {
-    label: "Discipline",
-    title: "I move between code, product, and interface without treating them like separate worlds.",
-    body:
-      "That means backend services, AI workflows, research tools, finance dashboards, and user-facing experiences all belong to the same practice. I care about what the system does, how it feels, and whether people understand it immediately.",
-  },
-  {
-    label: "Direction",
-    title: "The work is getting sharper: more intentional, more ambitious, more narrative.",
-    body:
-      "This portfolio is not meant to be a shelf of screenshots. It is a story about how I think, what I build, and why the details matter when software is supposed to carry real weight.",
-  },
-];
 
 const timeline = [
   {
@@ -92,70 +72,62 @@ const portfolioMenuItems = [
   {
     id: "story",
     title: "Story",
-    subtitle: "Who I am and how I build",
-    description: "A guided read of how I think, build, and grow.",
+    subtitle: "Thane to Boulder to Los Angeles",
+    description: "MS Data Science at CU Boulder, now building graphs at XTRIUM.",
     tag: "NARRATIVE",
     ctaLabel: "Enter story",
     baseAngle: 180,
     spinDuration: 18,
     spinDirection: 1,
     hue: 200,
-    artwork:
-      "https://mir-s3-cdn-cf.behance.net/project_modules/hd/71c525241287029.6953aa1322398.gif",
     position: "18% center",
   },
   {
     id: "timeline",
     title: "Timeline",
-    subtitle: "My journey and experience",
-    description: "Foundation years through CU Boulder Master's.",
+    subtitle: "Seven roles since 2022",
+    description: "AICTE internships, CU Boulder research, Goodie Bag, XTRIUM.",
     tag: "JOURNEY",
     ctaLabel: "View timeline",
     baseAngle: -90,
     spinDuration: 24,
     spinDirection: -1,
     hue: 0,
-    artwork:
-      "https://mir-s3-cdn-cf.behance.net/project_modules/disp/6c674e241287029.6953aa1320b47.gif",
     position: "center center",
   },
   {
     id: "projects",
     title: "Projects",
-    subtitle: "Selected work and case studies",
-    description: "Auralize, Quantrisk, Savant, and more.",
+    subtitle: "Eight projects, three that matter most",
+    description: "Quantrisk, BriefBiz, BundleGraph, and five more.",
     tag: "WORK",
     ctaLabel: "See projects",
     baseAngle: 0,
     spinDuration: 15,
     spinDirection: 1,
     hue: 270,
-    artwork:
-      "https://mir-s3-cdn-cf.behance.net/project_modules/hd/71c525241287029.6953aa1322398.gif",
     position: "74% center",
   },
   {
     id: "contact",
     title: "Contact",
-    subtitle: "Ways to reach and collaborate",
-    description: "If this story resonates, the next step is a call.",
+    subtitle: "Résumé, email, LinkedIn, GitHub",
+    description: "Open to data and AI engineering roles.",
     tag: "CONNECT",
     ctaLabel: "Get in touch",
     baseAngle: 90,
     spinDuration: 21,
     spinDirection: -1,
     hue: 320,
-    artwork:
-      "https://mir-s3-cdn-cf.behance.net/project_modules/disp/6c674e241287029.6953aa1320b47.gif",
     position: "82% center",
   },
 ] as const;
 
 const haloSets = {
-  story: ["Origin", "Systems", "Narrative", "Build", "Clarity", "Craft"],
-  timeline: ["Foundation", "Expansion", "Depth", "Discipline", "Range", "Direction"],
-  projects: ["Auralize", "Quantrisk", "Savant", "Forge", "Aria", "Daemon"],
-  contact: ["Signal", "Conversation", "Ideas", "Systems", "Taste", "Next"],
+  story: ["Thane", "Boulder", "Los Angeles", "Neo4j", "PyTorch", "FastAPI"],
+  timeline: ["AICTE", "Palo Alto", "AWS", "CU Boulder", "Goodie Bag", "XTRIUM"],
+  projects: ["Quantrisk", "BriefBiz", "BundleGraph", "CodeWeave", "CurveCraft", "Auralize"],
+  contact: ["Résumé", "Email", "LinkedIn", "GitHub", "Los Angeles", "Open to work"],
 } as const;
 
 const signalNodes = [
@@ -182,29 +154,10 @@ const signalLinks = [
 ] as const;
 
 const ORBIT_LOADER_CONFIG = {
-  accentColor: "#F5C842",
-  bgColor: "#080808",
-  duration: 4200,
-  ringRadiiBase: [60, 100, 145, 195, 250, 310, 375, 445],
-  rings: [
-    "DATA SCIENCE",
-    "MACHINE LEARNING",
-    "COMPUTER VISION",
-    "NLP",
-    "PYTHON",
-    "PYTORCH",
-    "FULL STACK",
-    "AI ENGINEER",
-  ],
+  // 4.2s was a long hold for a second loading screen; the dial reads fine
+  // at half that.
+  duration: 2200,
 } as const;
-
-const ORBIT_RINGS = ORBIT_LOADER_CONFIG.rings.map((label, index) => ({
-  label,
-  baseRadius: ORBIT_LOADER_CONFIG.ringRadiiBase[index],
-  duration: 12 + index * 3.2,
-  direction: index % 2 === 0 ? -1 : 1,
-  pulseScale: 1.025 + index * 0.004,
-}));
 
 const ORBIT_LOADER_DURATION_MS = ORBIT_LOADER_CONFIG.duration;
 
@@ -265,10 +218,69 @@ function SignalField({ className = "" }: { className?: string }) {
   );
 }
 
-const backgroundAsset =
-  "https://mir-s3-cdn-cf.behance.net/project_modules/disp/6c674e241287029.6953aa1320b47.gif";
-const storyBackgroundAsset =
-  "https://mir-s3-cdn-cf.behance.net/project_modules/hd/71c525241287029.6953aa1322398.gif";
+/**
+ * Which background the site uses.
+ *   "procedural" - drawn in canvas. No asset, no licence, nothing to serve.
+ *   "video"      - looping footage from public/video, which no longer exists.
+ *                  The third-party artwork that used to live there was
+ *                  removed; drop your own loops in and this path works again.
+ * Switch with ?bg=video to preview footage without a rebuild.
+ */
+const BACKGROUND_MODE: "video" | "procedural" = "procedural";
+
+/** Guided scroll pace. 0.06 px/ms is ~60px a second: slow enough to read,
+ *  fast enough that the page visibly moves the moment you press play. */
+const AUTO_SCROLL_PX_PER_MS = 0.06;
+/** Ignore frame gaps longer than this, so a backgrounded tab cannot lurch. */
+const MAX_AUTO_SCROLL_FRAME_MS = 50;
+
+function backgroundMode() {
+  if (typeof window === "undefined") return BACKGROUND_MODE;
+  const override = new URLSearchParams(window.location.search).get("bg");
+  return override === "procedural" || override === "video"
+    ? override
+    : BACKGROUND_MODE;
+}
+
+/** A looping background. Falls back to the poster frame when the visitor has
+ *  asked for reduced motion, or when the browser cannot play either source. */
+function BackgroundLoop({ base }: { base: string }) {
+  const [stills, setStills] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setStills(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+
+  if (stills) {
+    return <img src={`${base}.webp`} alt="" aria-hidden="true" />;
+  }
+
+  return (
+    <video
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      poster={`${base}.webp`}
+      aria-hidden="true"
+      onError={() => setStills(true)}
+    >
+      <source src={`${base}.webm`} type="video/webm" />
+      <source src={`${base}.mp4`} type="video/mp4" />
+    </video>
+  );
+}
+
+const BACKGROUND_LOOPS = {
+  intro: "/video/intro-loop",
+  story: "/video/story-loop",
+} as const;
+
 function formatCount(
   value: number,
   decimals = 0,
@@ -278,18 +290,6 @@ function formatCount(
   return `${prefix}${value.toFixed(decimals)}${suffix}`;
 }
 
-function getOrbitFontSize(radius: number) {
-  return Math.max(12, radius * 0.095);
-}
-
-function buildOrbitRingText(label: string, radius: number, fontSize: number) {
-  const arcLength = Math.PI * radius;
-  const segment = `${label} • `;
-  const estimatedCharWidth = fontSize * 0.6;
-  const minCharacters = Math.ceil(arcLength / estimatedCharWidth);
-  const repeatCount = Math.max(2, Math.ceil(minCharacters / segment.length));
-  return Array.from({ length: repeatCount }, () => segment).join("");
-}
 
 
 function PortfolioMenuGallery({
@@ -634,9 +634,11 @@ function PortfolioMenuGallery({
               className="menu-gallery-card-bg"
               style={
                 {
-                  "--menu-gallery-artwork": `url("${item.artwork}")`,
+                  // Drawn from the item's own hue rather than an image, so
+                  // the tiles carry no asset and no licence either.
+                  "--menu-gallery-artwork": `radial-gradient(circle at 30% 20%, hsl(${item.hue} 85% 62% / 0.5), transparent 58%), linear-gradient(145deg, hsl(${item.hue} 70% 20%), #06060e 78%)`,
                   "--menu-gallery-position": item.position,
-                  "--menu-gallery-filter": `hue-rotate(${item.hue}deg) saturate(0.9) contrast(1.02) brightness(0.8)`,
+                  "--menu-gallery-filter": "saturate(1.05) contrast(1.02) brightness(0.92)",
                 } as CSSProperties
               }
             />
@@ -667,29 +669,19 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [orbitLoading, setOrbitLoading] = useState(false);
   const [orbitDone, setOrbitDone] = useState(false);
+  const [bgMode] = useState(backgroundMode);
   const [revealReady, setRevealReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFocusIndex, setMenuFocusIndex] = useState(0);
   const [menuSelectedIndex, setMenuSelectedIndex] = useState(0);
   const [menuInfoVisible, setMenuInfoVisible] = useState(true);
-  const cursorX = useRef(0);
-  const cursorY = useRef(0);
-  const cursorLerpX = useRef(0);
-  const cursorLerpY = useRef(0);
-  const cursorPrevX = useRef(0);
-  const cursorPrevY = useRef(0);
-  const cursorVelX = useRef(0);
-  const cursorVelY = useRef(0);
-  const cursorVelLerpX = useRef(0);
-  const cursorVelLerpY = useRef(0);
-  const [cursorState, setCursorState] = useState<
-    "default" | "hover" | "click" | "text" | "drag"
-  >("default");
+  // The cursor keeps no React state: it used to call setCursorState on every
+  // mousemove, which re-rendered this whole component several hundred times a
+  // second. Everything below is driven straight through refs instead.
+  const cursorWrapRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorRippleRef = useRef<HTMLDivElement>(null);
-  const ringLerpX = useRef(0);
-  const ringLerpY = useRef(0);
   const rippleTimeoutRef = useRef<number | null>(null);
   const cursorRafRef = useRef<number>(0);
   const vinylRotationRef = useRef(0);
@@ -712,35 +704,11 @@ export default function App() {
     [activePage],
   );
 
-  const mixtape = useMixtape(activePage);
+  const mixtape = useMixtape();
   const audioPlaying = mixtape.playing;
 
   const menuActiveItem =
     portfolioMenuItems[menuSelectedIndex] ?? portfolioMenuItems[0];
-
-  const orbitScale = useMemo(
-    () => Math.max(0.32, Math.min(viewportWidth, viewportHeight) / 1000),
-    [viewportHeight, viewportWidth],
-  );
-
-  const orbitRings = useMemo(
-    () =>
-      ORBIT_RINGS.map((ring) => {
-        const radius = ring.baseRadius * orbitScale;
-        const fontSize = getOrbitFontSize(radius);
-        const repeatedText = buildOrbitRingText(ring.label, radius, fontSize);
-        const halfArcLength = Math.PI * radius;
-
-        return {
-          ...ring,
-          radius,
-          fontSize,
-          repeatedText,
-          textLength: halfArcLength,
-        };
-      }),
-    [orbitScale],
-  );
 
   const vinylWaveBars = useMemo(
     () =>
@@ -890,158 +858,206 @@ export default function App() {
   const [cursorReady, setCursorReady] = useState(false);
 
   useEffect(() => {
-    const finePointer = window.matchMedia("(pointer: fine)");
-    if (!finePointer.matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+
+    const wrap = cursorWrapRef.current;
+    const dot = cursorRef.current;
+    const ring = cursorRingRef.current;
+    const ripple = cursorRippleRef.current;
+    if (!wrap || !dot || !ring || !ripple) return;
+
     setCursorReady(true);
 
-    const onMouseMove = (e: MouseEvent) => {
-      cursorX.current = e.clientX;
-      cursorY.current = e.clientY;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const HOVER_SELECTOR =
+      'a, button, [data-cursor="hover"], .gallery-cta, .vinyl-play-btn, .orbit-skip';
+    /** Past this size the ring stops tracing the element and just opens up;
+     *  a rectangle drawn round a whole card reads as a glitch, not a cursor. */
+    const TRACE_MAX_W = 320;
+    const TRACE_MAX_H = 150;
+    const RING_PAD = 8;
 
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest("button") ||
-        target?.closest("a") ||
-        target?.closest(".gallery-cta") ||
-        target?.closest(".vinyl-play-btn") ||
-        target?.closest(".orbit-skip") ||
-        target?.closest('[data-cursor="hover"]')
-      ) {
-        setCursorState("hover");
-      } else if (target?.closest(".gallery-track")) {
-        setCursorState("drag");
+    type State = "default" | "hover" | "trace" | "drag";
+
+    let pointerX = window.innerWidth / 2;
+    let pointerY = window.innerHeight / 2;
+    let dotX = pointerX;
+    let dotY = pointerY;
+    let ringX = pointerX;
+    let ringY = pointerY;
+    let prevX = pointerX;
+    let prevY = pointerY;
+    let velX = 0;
+    let velY = 0;
+
+    let state: State = "default";
+    /** The element the ring is tracing, if any. Re-measured once a frame -
+     *  one rect, not a rect per interactive element as the old loop did. */
+    let traced: Element | null = null;
+    let ringW = 34;
+    let ringH = 34;
+    let ringR = 999;
+
+    const setState = (next: State) => {
+      if (next === state) return;
+      wrap.classList.remove(`is-${state}`);
+      state = next;
+      wrap.classList.add(`is-${state}`);
+    };
+
+    const pickTarget = (target: EventTarget | null) => {
+      const el =
+        target instanceof Element ? target.closest(HOVER_SELECTOR) : null;
+
+      if (!el) {
+        traced = null;
+        setState(
+          target instanceof Element && target.closest(".gallery-track")
+            ? "drag"
+            : "default",
+        );
+        return;
+      }
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= TRACE_MAX_W && rect.height <= TRACE_MAX_H) {
+        traced = el;
+        setState("trace");
       } else {
-        setCursorState("default");
+        traced = null;
+        setState("hover");
       }
     };
 
-    const onMouseDown = () => {
-      setCursorState("click");
+    const onMove = (event: MouseEvent) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (!wrap.classList.contains("is-live")) wrap.classList.add("is-live");
+      pickTarget(event.target);
+    };
 
-      const ripple = cursorRippleRef.current;
-      if (ripple) {
+    const onDown = () => {
+      wrap.classList.add("is-down");
+      ripple.classList.remove("is-pulsing");
+      // Force a reflow so the animation restarts on a rapid second click.
+      void ripple.offsetWidth;
+      ripple.classList.add("is-pulsing");
+      if (rippleTimeoutRef.current) {
+        window.clearTimeout(rippleTimeoutRef.current);
+      }
+      rippleTimeoutRef.current = window.setTimeout(() => {
         ripple.classList.remove("is-pulsing");
-        void ripple.offsetWidth;
-        ripple.classList.add("is-pulsing");
-        if (rippleTimeoutRef.current) {
-          window.clearTimeout(rippleTimeoutRef.current);
-        }
-        rippleTimeoutRef.current = window.setTimeout(() => {
-          ripple.classList.remove("is-pulsing");
-          rippleTimeoutRef.current = null;
-        }, 520);
-      }
+        rippleTimeoutRef.current = null;
+      }, 520);
     };
 
-    const onMouseUp = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest("button") ||
-        target?.closest("a") ||
-        target?.closest('[data-cursor="hover"]')
-      ) {
-        setCursorState("hover");
-      } else {
-        setCursorState("default");
-      }
+    const onUp = (event: MouseEvent) => {
+      wrap.classList.remove("is-down");
+      pickTarget(event.target);
     };
 
-    const interactiveEls = document.querySelectorAll<HTMLElement>(
-      'button, a, [data-cursor="hover"]',
-    );
-    const LERP_DOT = 0.18;
-    const LERP_RING = 0.09;
-    const LERP_VEL = 0.10;
-    const MAX_STRETCH = 2.2;
-    const MAX_SPEED = 22;
-    const MAGNETIC_RADIUS = 60;
-    const MAGNETIC_STRENGTH = 0.25;
+    const onLeave = () => wrap.classList.remove("is-live");
+    const onEnter = () => wrap.classList.add("is-live");
+
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-    const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.max(lo, Math.min(hi, v));
 
     const tick = () => {
-      let magnetX = cursorX.current;
-      let magnetY = cursorY.current;
-
-      interactiveEls.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = cursorX.current - cx;
-        const dy = cursorY.current - cy;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-
-        if (dist < MAGNETIC_RADIUS) {
-          const pull = (1 - dist / MAGNETIC_RADIUS) * MAGNETIC_STRENGTH;
-          magnetX -= dx * pull;
-          magnetY -= dy * pull;
-        }
-      });
-
-      cursorLerpX.current = lerp(cursorLerpX.current, magnetX, LERP_DOT);
-      cursorLerpY.current = lerp(cursorLerpY.current, magnetY, LERP_DOT);
-      ringLerpX.current = lerp(ringLerpX.current, cursorX.current, LERP_RING);
-      ringLerpY.current = lerp(ringLerpY.current, cursorY.current, LERP_RING);
-
-      const rawVelX = cursorLerpX.current - cursorPrevX.current;
-      const rawVelY = cursorLerpY.current - cursorPrevY.current;
-      cursorPrevX.current = cursorLerpX.current;
-      cursorPrevY.current = cursorLerpY.current;
-      cursorVelX.current = rawVelX;
-      cursorVelY.current = rawVelY;
-
-      cursorVelLerpX.current = lerp(cursorVelLerpX.current, cursorVelX.current, LERP_VEL);
-      cursorVelLerpY.current = lerp(cursorVelLerpY.current, cursorVelY.current, LERP_VEL);
-
-      const vx = cursorVelLerpX.current;
-      const vy = cursorVelLerpY.current;
-      const speed = Math.sqrt(vx * vx + vy * vy);
-      const stretchAmount =
-        1 + (MAX_STRETCH - 1) * clamp(speed / MAX_SPEED, 0, 1);
-      const angle = speed > 0.1 ? Math.atan2(vy, vx) * (180 / Math.PI) : 0;
-      const scaleX = stretchAmount;
-      const scaleY = 1 / Math.sqrt(stretchAmount);
-
-      if (cursorRef.current) {
-        const el = cursorRef.current;
-        el.style.left = `${cursorLerpX.current}px`;
-        el.style.top = `${cursorLerpY.current}px`;
-        el.style.transform =
-          `translate(-50%, -50%) rotate(${angle}deg) scaleX(${scaleX}) scaleY(${scaleY})`;
-
-        if (cursorState === "default") {
-          const glowOpacity = 0.4 + clamp(speed / MAX_SPEED, 0, 1) * 0.5;
-          el.style.boxShadow =
-            `0 0 ${6 + speed * 0.5}px rgba(255,255,255,${glowOpacity}),` +
-            `0 0 ${14 + speed}px rgba(255,255,255,${glowOpacity * 0.35})`;
-        } else {
-          el.style.removeProperty("box-shadow");
-        }
-      }
-
-      if (cursorRingRef.current) {
-        cursorRingRef.current.style.left = `${ringLerpX.current}px`;
-        cursorRingRef.current.style.top = `${ringLerpY.current}px`;
-      }
-
-      const wrapEl = cursorRef.current?.parentElement;
-      if (wrapEl) {
-        wrapEl.style.left = `${cursorLerpX.current}px`;
-        wrapEl.style.top = `${cursorLerpY.current}px`;
-      }
-
       cursorRafRef.current = requestAnimationFrame(tick);
+
+      let dotTargetX = pointerX;
+      let dotTargetY = pointerY;
+      let ringTargetX = pointerX;
+      let ringTargetY = pointerY;
+      let nextW = 34;
+      let nextH = 34;
+      let nextR = 999;
+
+      if (traced) {
+        // The element can move under the pointer while it is hovered, so the
+        // box is re-read each frame. One rect per frame is affordable.
+        const rect = traced.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+          traced = null;
+          setState("default");
+        } else {
+          ringTargetX = rect.left + rect.width / 2;
+          ringTargetY = rect.top + rect.height / 2;
+          nextW = rect.width + RING_PAD * 2;
+          nextH = rect.height + RING_PAD * 2;
+          nextR =
+            parseFloat(getComputedStyle(traced).borderRadius) + RING_PAD || 999;
+          // The dot is drawn toward the button's centre but never all the way,
+          // so it still reads as following the hand.
+          dotTargetX = lerp(pointerX, ringTargetX, 0.35);
+          dotTargetY = lerp(pointerY, ringTargetY, 0.35);
+        }
+      } else if (state === "hover") {
+        nextW = 56;
+        nextH = 56;
+      } else if (state === "drag") {
+        nextW = 0;
+        nextH = 0;
+      }
+
+      if (reduced.matches) {
+        dotX = dotTargetX;
+        dotY = dotTargetY;
+        ringX = ringTargetX;
+        ringY = ringTargetY;
+      } else {
+        dotX = lerp(dotX, dotTargetX, 0.35);
+        dotY = lerp(dotY, dotTargetY, 0.35);
+        ringX = lerp(ringX, ringTargetX, 0.18);
+        ringY = lerp(ringY, ringTargetY, 0.18);
+      }
+
+      // Only touch the box when it actually changes: these are the properties
+      // that cost layout, and they are transitioned in CSS anyway.
+      if (nextW !== ringW || nextH !== ringH || nextR !== ringR) {
+        ringW = nextW;
+        ringH = nextH;
+        ringR = nextR;
+        ring.style.width = `${ringW}px`;
+        ring.style.height = `${ringH}px`;
+        ring.style.borderRadius = `${ringR}px`;
+      }
+
+      // Stretch the dot along its own travel. Subtle, and it is what makes a
+      // custom cursor feel attached to the hand rather than floating.
+      velX = lerp(velX, dotX - prevX, 0.2);
+      velY = lerp(velY, dotY - prevY, 0.2);
+      prevX = dotX;
+      prevY = dotY;
+
+      const speed = Math.hypot(velX, velY);
+      const stretch = reduced.matches ? 1 : 1 + clamp(speed / 26, 0, 1) * 0.9;
+      const angle = speed > 0.15 ? (Math.atan2(velY, velX) * 180) / Math.PI : 0;
+
+      // The -50% centres each element on its own current size, which matters
+      // because the ring resizes to trace whatever it is over.
+      dot.style.transform =
+        `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%) ` +
+        `rotate(${angle}deg) scale(${stretch}, ${1 / Math.sqrt(stretch)})`;
+      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+      ripple.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
     };
 
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-    window.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("mouseup", onMouseUp);
+    wrap.classList.add("is-default");
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("mousedown", onDown, { passive: true });
+    window.addEventListener("mouseup", onUp, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
+    document.addEventListener("mouseenter", onEnter);
     cursorRafRef.current = requestAnimationFrame(tick);
 
     return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
+      document.removeEventListener("mouseleave", onLeave);
+      document.removeEventListener("mouseenter", onEnter);
       if (rippleTimeoutRef.current) {
         window.clearTimeout(rippleTimeoutRef.current);
       }
@@ -1068,7 +1084,6 @@ export default function App() {
 
     let exitStarted = false;
     let counterFrame = 0;
-    let orbitTimeline: gsap.core.Timeline | null = null;
     let exitTimeline: gsap.core.Timeline | null = null;
 
     const finishOrbitLoader = () => {
@@ -1085,12 +1100,7 @@ export default function App() {
     const runOrbitExit = () => {
       if (exitStarted || !orbitSceneRef.current) return;
       exitStarted = true;
-      orbitTimeline?.pause();
       cancelAnimationFrame(counterFrame);
-
-      const ringSelectors = orbitRings
-        .map((_, index) => `.orbit-ring--${index}`)
-        .reverse();
 
       exitTimeline = gsap.timeline({
         defaults: { ease: "power3.inOut" },
@@ -1099,17 +1109,16 @@ export default function App() {
 
       exitTimeline
         .to(
-          ringSelectors,
+          ".orbit-rig",
           {
             opacity: 0,
-            scale: 0.86,
+            scale: 0.9,
             duration: 0.34,
-            stagger: 0.08,
           },
           0,
         )
         .to(
-          ".orbit-counter-group, .orbit-center-label, .orbit-progress, .orbit-skip",
+          ".orbit-text, .orbit-skip",
           {
             opacity: 0,
             duration: 0.28,
@@ -1138,88 +1147,14 @@ export default function App() {
     orbitExitRef.current = runOrbitExit;
 
     const ctx = gsap.context(() => {
-      orbitRings.forEach((ring, index) => {
-        const selector = `.orbit-ring--${index}`;
-        const topPathSelector = `.orbit-ring-path-top--${index}`;
-        const bottomPathSelector = `.orbit-ring-path-bottom--${index}`;
-        const textSelector = `.orbit-ring-text--${index}`;
-        const randomOffset = Math.random() * 100;
-
-        gsap.set(selector, {
-          transformOrigin: "50% 50%",
-          scale: 1,
-          opacity: 0.35,
-        });
-
-        gsap.set([topPathSelector, bottomPathSelector], {
-          attr: { startOffset: `${randomOffset}%` },
-        });
-
-        gsap.set(textSelector, {
-          opacity: index % 2 === 0 ? 0.85 : 0.58,
-          letterSpacing: "0.15em",
-        });
+      gsap.to(".orbit-ambient", {
+        scale: 1.08,
+        opacity: 1,
+        duration: 2.4,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1,
       });
-
-      orbitTimeline = gsap.timeline({ repeat: -1 });
-
-      orbitRings.forEach((ring, index) => {
-        const selector = `.orbit-ring--${index}`;
-        const topPathSelector = `.orbit-ring-path-top--${index}`;
-        const bottomPathSelector = `.orbit-ring-path-bottom--${index}`;
-        const textSelector = `.orbit-ring-text--${index}`;
-        const randomOffset = Math.random() * 100;
-        const breatheDelay = (orbitRings.length - 1 - index) * 0.12;
-
-        orbitTimeline?.to(
-          [topPathSelector, bottomPathSelector],
-          {
-            attr: { startOffset: `${randomOffset + ring.direction * 100}%` },
-            duration: ring.duration,
-            ease: "none",
-          },
-          0,
-        );
-
-        orbitTimeline?.to(
-          selector,
-          {
-            scale: ring.pulseScale,
-            opacity: 1,
-            duration: 2.4,
-            ease: "sine.inOut",
-            yoyo: true,
-            repeat: 1,
-          },
-          breatheDelay,
-        );
-
-        orbitTimeline?.to(
-          textSelector,
-          {
-            letterSpacing: "0.17em",
-            opacity: index % 2 === 0 ? 0.96 : 0.76,
-            duration: 2.4,
-            ease: "sine.inOut",
-            yoyo: true,
-            repeat: 1,
-          },
-          breatheDelay,
-        );
-      });
-
-      orbitTimeline.to(
-        ".orbit-ambient",
-        {
-          scale: 1.08,
-          opacity: 1,
-          duration: 2.4,
-          ease: "sine.inOut",
-          yoyo: true,
-          repeat: 1,
-        },
-        0,
-      );
 
       gsap.fromTo(
         ".orbit-progress-fill",
@@ -1240,6 +1175,9 @@ export default function App() {
     const counterEl = orbitSceneRef.current.querySelector<HTMLElement>(
       ".orbit-counter-value",
     );
+    const dialEl = orbitSceneRef.current.querySelector<SVGCircleElement>(
+      ".orbit-dial-fill",
+    );
     const startTime = performance.now();
 
     const animateCounter = (now: number) => {
@@ -1252,6 +1190,10 @@ export default function App() {
 
       if (counterEl) {
         counterEl.textContent = String(value);
+      }
+      // pathLength is 1, so the dash offset is the remaining fraction.
+      if (dialEl) {
+        dialEl.style.strokeDashoffset = String(1 - eased);
       }
 
       if (progress < 1) {
@@ -1266,13 +1208,12 @@ export default function App() {
     return () => {
       orbitExitRef.current = null;
       cancelAnimationFrame(counterFrame);
-      orbitTimeline?.kill();
       exitTimeline?.kill();
       ctx.revert();
     };
     // Deliberately not depending on audio state: anything that changes mid-run
     // restarts the 4.2s loader from zero.
-  }, [orbitLoading, orbitRings]);
+  }, [orbitLoading]);
 
   useEffect(() => {
     if (!storyActive || !autoScrollEnabled) {
@@ -1281,8 +1222,21 @@ export default function App() {
 
     let animationFrame = 0;
     let lastTime = 0;
+    // The scroll target is kept here as a float. Reading window.scrollY back
+    // every frame rounded the sub-pixel step straight off again, so the page
+    // gained a pixel every few seconds instead of scrolling.
+    let target = window.scrollY;
 
-    const stopAutoScroll = () => {
+    const stopAutoScroll = (event: Event) => {
+      // The pause button lives in .inline-actions and its own mousedown used
+      // to switch the tour off a tick before the click switched it back on.
+      const origin = event.target;
+      if (
+        origin instanceof Element &&
+        origin.closest(".inline-actions, .page-nav, .deck")
+      ) {
+        return;
+      }
       setAutoScrollEnabled(false);
     };
 
@@ -1291,16 +1245,21 @@ export default function App() {
         lastTime = time;
       }
 
-      const delta = time - lastTime;
+      // A tab that was backgrounded returns one enormous delta; without the
+      // clamp the tour would leap hundreds of pixels on the first frame back.
+      const delta = Math.min(time - lastTime, MAX_AUTO_SCROLL_FRAME_MS);
       lastTime = time;
 
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
-      const nextTop = Math.min(window.scrollY + delta * 0.026, maxScroll);
+      target = Math.min(target + delta * AUTO_SCROLL_PX_PER_MS, maxScroll);
 
-      window.scrollTo({ top: nextTop, behavior: "auto" });
+      // "instant", not "auto". ScrollBehavior "auto" defers to the CSS
+      // scroll-behavior, which is smooth here, so every frame kicked off a
+      // fresh animation that the next frame cancelled: the page never moved.
+      window.scrollTo({ top: target, behavior: "instant" });
 
-      if (nextTop >= maxScroll) {
+      if (target >= maxScroll) {
         setAutoScrollEnabled(false);
         return;
       }
@@ -1444,7 +1403,9 @@ export default function App() {
   }, [activePage, storyActive, revealReady]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
+    // Same reason: "auto" would animate, and landing on a new chapter
+    // halfway through a smooth scroll looks like the click did nothing.
+    window.scrollTo({ top: 0, behavior: "instant" });
     setAutoScrollEnabled(false);
   }, [activePage]);
 
@@ -1614,10 +1575,10 @@ export default function App() {
     <div
       className={`page-shell${storyActive ? " story-active" : ""}${revealReady ? " reveal-ready" : ""}${cursorReady ? " cursor-ready" : ""}`}
     >
-      <div className={`dir-cursor-wrap dir-cursor-wrap--${cursorState}`}>
-        <div ref={cursorRingRef} className="dir-cursor-ring" aria-hidden="true" />
-        <div ref={cursorRef} className="dir-cursor-dot" aria-hidden="true" />
-        <div ref={cursorRippleRef} className="dir-cursor-ripple" aria-hidden="true" />
+      <div ref={cursorWrapRef} className="dir-cursor-wrap" aria-hidden="true">
+        <div ref={cursorRingRef} className="dir-cursor-ring" />
+        <div ref={cursorRef} className="dir-cursor-dot" />
+        <div ref={cursorRippleRef} className="dir-cursor-ripple" />
       </div>
       <div className={`site-loader${isLoaded ? " is-loaded" : ""}`} aria-hidden={isLoaded}>
         <div className="loader-mark">
@@ -1627,10 +1588,18 @@ export default function App() {
         </div>
       </div>
       <div className="background-media intro-background" aria-hidden="true">
-        <img src={backgroundAsset} alt="" />
+        {bgMode === "procedural" ? (
+          <ProceduralBackdrop variant="intro" />
+        ) : (
+          <BackgroundLoop base={BACKGROUND_LOOPS.intro} />
+        )}
       </div>
       <div className="background-media story-background" aria-hidden="true">
-        <img src={storyBackgroundAsset} alt="" />
+        {bgMode === "procedural" ? (
+          <ProceduralBackdrop variant="story" />
+        ) : (
+          <BackgroundLoop base={BACKGROUND_LOOPS.story} />
+        )}
       </div>
       <div className="background-overlay" style={{ opacity: overlayOpacity }} />
       <div className="vignette-overlay" aria-hidden="true" />
@@ -1643,78 +1612,31 @@ export default function App() {
           role="status"
         >
           <div className="orbit-ambient" aria-hidden="true" />
-          <div ref={orbitRef} className="orbit-rig" aria-hidden="true">
-              <svg
-                className="orbit-svg"
-                viewBox="0 0 1000 1000"
-                xmlns="http://www.w3.org/2000/svg"
-                overflow="visible"
-              >
-                <defs>
-                  {orbitRings.map((ring, i) => (
-                    <g key={`orbit-loader-path-group-${i}`}>
-                      <path
-                        id={`orbit-loader-path-top-${i}`}
-                        d={`M ${500 - ring.radius},500 A ${ring.radius},${ring.radius} 0 0,1 ${500 + ring.radius},500`}
-                        fill="none"
-                      />
-                      <path
-                        id={`orbit-loader-path-bottom-${i}`}
-                        d={`M ${500 + ring.radius},500 A ${ring.radius},${ring.radius} 0 0,1 ${500 - ring.radius},500`}
-                        fill="none"
-                      />
-                    </g>
-                  ))}
-                </defs>
-              {orbitRings.map((ring, i) => (
-                <g
-                  key={`ring-${i}`}
-                  className={`orbit-ring orbit-ring--${i}`}
-                >
-                  <text
-                    className={`orbit-ring-text orbit-ring-text--${i}`}
-                    style={{ fontSize: `${ring.fontSize}px` }}
-                    xmlSpace="preserve"
-                  >
-                    <textPath
-                      className={`orbit-ring-path orbit-ring-path-top orbit-ring-path-top--${i}`}
-                      href={`#orbit-loader-path-top-${i}`}
-                      startOffset="0%"
-                      textLength={ring.textLength}
-                      lengthAdjust="spacing"
-                    >
-                      {ring.repeatedText}
-                    </textPath>
-                  </text>
-                  <text
-                    className={`orbit-ring-text orbit-ring-text--${i}`}
-                    style={{ fontSize: `${ring.fontSize}px` }}
-                    xmlSpace="preserve"
-                  >
-                    <textPath
-                      className={`orbit-ring-path orbit-ring-path-bottom orbit-ring-path-bottom--${i}`}
-                      href={`#orbit-loader-path-bottom-${i}`}
-                      startOffset="0%"
-                      textLength={ring.textLength}
-                      lengthAdjust="spacing"
-                    >
-                      {ring.repeatedText}
-                    </textPath>
-                  </text>
-                </g>
-              ))}
-              </svg>
-
-              <div className="orbit-counter-group">
-                <div className="orbit-counter-ring" />
-                <div className="orbit-counter-number">
-                  <span className="orbit-counter-value">0</span>
-                  <span className="orbit-counter-suffix">%</span>
-                </div>
-              </div>
+          <div ref={orbitRef} className="orbit-rig">
+            <svg className="orbit-dial" viewBox="0 0 200 200" aria-hidden="true">
+              <circle
+                className="orbit-dial-track"
+                cx="100"
+                cy="100"
+                r="86"
+                fill="none"
+              />
+              <circle
+                className="orbit-dial-fill"
+                cx="100"
+                cy="100"
+                r="86"
+                fill="none"
+                pathLength={1}
+              />
+            </svg>
+            <div className="orbit-counter-number">
+              <span className="orbit-counter-value">0</span>
+              <span className="orbit-counter-suffix">%</span>
+            </div>
           </div>
           <div className="orbit-text">
-            <p className="orbit-label">entering the story</p>
+            <p className="orbit-label">Side A — cueing up</p>
             <div className="orbit-progress">
               <div className="orbit-progress-fill" />
             </div>
@@ -1826,23 +1748,71 @@ export default function App() {
           duration={mixtape.duration}
           onToggle={mixtape.toggle}
           onSeek={mixtape.seek}
-          onSelect={(id) => setActivePage(id)}
+          activePage={activePage}
+          onSelect={(id) => {
+            setActivePage(id);
+            mixtape.selectTrack(id);
+          }}
         />
       ) : null}
 
       <header className="landing-stage">
         <div className="landing-copy" data-reveal>
+          <p className="landing-eyebrow">Data &amp; AI Engineer — Los Angeles, CA</p>
           <ParticleText
-            text={"Welcome to\nPranav's Portfolio"}
-            fontSize={80}
-            color="rgba(255, 255, 255, 0.92)"
-            particleSize={2}
-            particleDensity={3}
+            text={"Pranav\nChopdekar"}
+            fontSize={84}
+            color="rgba(255, 255, 255, 0.97)"
+            particleSize={2.6}
+            particleDensity={2}
             mouseRadius={90}
             mouseForce={7}
             animSpeed={0.05}
             className="hero-particle-text"
           />
+          <p className="landing-role">
+            I build data and AI systems that survive production — knowledge
+            graphs, retrieval pipelines, and the models behind them.
+          </p>
+          <p className="landing-meta">
+            MS Data Science, CU Boulder · Data Engineering Associate at XTRIUM
+          </p>
+          <div className="contact-links landing-links">
+            <a
+              className="contact-link contact-link--primary"
+              href="/Pranav_Chopdekar_Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor="hover"
+            >
+              Résumé <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              className="contact-link"
+              href="mailto:pranavchopdekarjobs@gmail.com"
+              data-cursor="hover"
+            >
+              Email
+            </a>
+            <a
+              className="contact-link"
+              href="https://www.linkedin.com/in/pranavchopdekar/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor="hover"
+            >
+              LinkedIn <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              className="contact-link"
+              href="https://github.com/Whauv"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor="hover"
+            >
+              GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </div>
           <button
             type="button"
             className="scroll-invite"
@@ -1870,22 +1840,25 @@ export default function App() {
                     Chapter one
                   </p>
                   <h2 className="hero-title" data-reveal="clip-wipe" data-reveal-delay={120}>
-                    This is not a normal portfolio. It is a guided read of how I
-                    build.
+                    Pipelines, knowledge graphs, and the models that run
+                    on them.
                   </h2>
                   <div className="intro-grid">
                     <div className="intro-main">
                       <p className="hero-copy text-scrim">
-                        Hello, I&apos;m Pranav Chopdekar. Publicly, the profile
-                        reads like a Master&apos;s student in Data Science at CU
-                        Boulder with 1K followers, 500+ connections, and a growing
-                        body of technical work. But the more interesting story is
-                        how those pieces connect.
+                        I&apos;m a Data Engineering Associate at XTRIUM,
+                        building a Neo4j knowledge graph of materials and the
+                        pipelines that feed it. Before that: XGBoost over 50,000+
+                        user sessions at Goodie Bag, and spectral CNNs at CU
+                        Boulder that cut training time by 30%. The projects here
+                        are the same instinct, unsupervised.
                       </p>
                     </div>
                     <aside className="credentials-rail" aria-label="Current lens">
-                      <p className="status-label">Current lens</p>
-                      <div className="status-value">Software with narrative force</div>
+                      <p className="status-label">Currently</p>
+                      <div className="status-value">
+                        Data Engineering Associate at XTRIUM
+                      </div>
                       <div className="status-list">
                         {credentials.map((item) => (
                           <span key={item}>{item}</span>
@@ -1920,34 +1893,6 @@ export default function App() {
                     </button>
                   </nav>
                 </section>
-
-                <section className="chapter-sequence" aria-label="Story chapters">
-                  {storyMoments.map((moment) => (
-                    <article
-                      className="chapter-panel chapter-panel-wrap"
-                      key={moment.label}
-                    >
-                      <div className="chapter-marker">
-                        <p
-                          className="eyebrow"
-                          data-reveal="fade-left"
-                          data-reveal-delay={0}
-                        >
-                          {moment.label}
-                        </p>
-                      </div>
-                      <div className="chapter-content">
-                        <div className="section-rule" aria-hidden="true" />
-                        <h3 data-reveal="clip-wipe" data-reveal-delay={120}>
-                          {moment.title}
-                        </h3>
-                        <p className="text-scrim" data-reveal data-reveal-delay={280}>
-                          {moment.body}
-                        </p>
-                      </div>
-                    </article>
-                  ))}
-                </section>
               </>
             ) : null}
 
@@ -1961,7 +1906,7 @@ export default function App() {
                   <SignalField className="signal-field--timeline" />
                   <div className="section-rule" aria-hidden="true" />
                   <p className="eyebrow">Timeline</p>
-                  <h2>A path that keeps getting broader, but also more specific.</h2>
+                  <h2>Seven roles since 2022, each one closer to the work I want.</h2>
                   <div
                     className="timeline-rule draw-line"
                     data-reveal
@@ -2052,18 +1997,15 @@ export default function App() {
                   className="section-halo--projects"
                 />
                 <div className="section-rule" aria-hidden="true" />
-                <p className="eyebrow">Project chapters</p>
-                <h2>
-                  Each project marks a different version of what I was trying to
-                  learn how to do.
-                </h2>
+                <p className="eyebrow">Selected work</p>
+                <h2>Three projects worth your time, and five more if you have it.</h2>
                 <div
                   className="draw-line"
                   data-reveal
                   data-reveal-delay={0}
                   style={{ height: "1px", background: "var(--line-strong)", marginBottom: "0" }}
                 />
-                <MilestoneTimeline />
+                <ProjectGrid />
               </section>
             ) : null}
 
@@ -2077,21 +2019,57 @@ export default function App() {
                 <div className="section-rule" aria-hidden="true" />
                 <p className="eyebrow">Next scene</p>
                 <h2 data-reveal="clip-wipe">
-                  If this story resonates, the next step is a conversation.
+                  I&apos;m looking for data and AI engineering work.
                 </h2>
                 <div className="contact-grid">
                   <div className="contact-copy">
                     <p className="closing-copy text-scrim">
-                      I&apos;m building across AI products, research systems,
-                      analytics, and thoughtful user experiences. This portfolio
-                      will keep expanding, but the direction is already clear.
+                      I finish my MS in Data Science at CU Boulder in May 2026
+                      and I&apos;m based in Los Angeles. Right now that means
+                      knowledge graphs and ingestion pipelines at XTRIUM, and
+                      eight projects of my own on the side.
                     </p>
                     <p className="contact-note text-scrim">
-                      Reach out if you want to talk about machine learning
-                      systems, research products, story-led interfaces, or
-                      collaborations that need both technical clarity and design
-                      taste.
+                      The fastest way to reach me is email. If you want the
+                      short version first, the résumé is one click away; if you
+                      want the long version, the code is all public.
                     </p>
+                    <div className="contact-links">
+                      <a
+                        className="contact-link contact-link--primary"
+                        href="/Pranav_Chopdekar_Resume.pdf"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-cursor="hover"
+                      >
+                        Résumé <span aria-hidden="true">↗</span>
+                      </a>
+                      <a
+                        className="contact-link"
+                        href="mailto:pranavchopdekarjobs@gmail.com"
+                        data-cursor="hover"
+                      >
+                        Email
+                      </a>
+                      <a
+                        className="contact-link"
+                        href="https://www.linkedin.com/in/pranavchopdekar/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-cursor="hover"
+                      >
+                        LinkedIn <span aria-hidden="true">↗</span>
+                      </a>
+                      <a
+                        className="contact-link"
+                        href="https://github.com/Whauv"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-cursor="hover"
+                      >
+                        GitHub <span aria-hidden="true">↗</span>
+                      </a>
+                    </div>
                   </div>
                   <ChatForm />
                 </div>

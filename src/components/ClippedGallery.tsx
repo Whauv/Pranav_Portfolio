@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 const CLIP_PATHS = [
   "polygon(25% 5%, 75% 5%, 95% 25%, 95% 75%, 75% 95%, 25% 95%, 5% 75%, 5% 25%)",
@@ -44,6 +45,16 @@ export function ClippedGallery() {
     document.body.style.overflow = "";
   }, []);
 
+  // A modal with no keyboard exit is a trap, especially with the cursor hidden.
+  useEffect(() => {
+    if (!activeItem) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closePopup();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeItem, closePopup]);
+
   return (
     <>
       <div className="clipped-gallery">
@@ -71,7 +82,8 @@ export function ClippedGallery() {
         ))}
       </div>
 
-      {activeItem ? (
+      {activeItem
+        ? createPortal(
         <div
           className="clipped-popup-backdrop"
           onClick={closePopup}
@@ -85,14 +97,18 @@ export function ClippedGallery() {
             <button
               className="clipped-popup-close"
               onClick={closePopup}
-              aria-label="Close"
+              aria-label="Close image"
+              type="button"
+              autoFocus
               data-cursor="hover"
             >
-              ✕
+              <span aria-hidden="true">✕</span>
             </button>
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

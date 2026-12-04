@@ -98,5 +98,83 @@ async function audio() {
   console.log(`audio: ${kb(before)} -> ${kb(after)}`);
 }
 
+
+async function backgrounds() {
+  const dir = path.join(SRC, "video");
+  const outDir = path.join(OUT, "video");
+  await mkdir(outDir, { recursive: true });
+
+  let files = [];
+  try {
+    files = (await readdir(dir)).filter((f) => /\.(gif|mp4|mov|webm)$/i.test(f));
+  } catch {
+    console.log("video: no assets-src/video, skipping");
+    return;
+  }
+
+  let before = 0;
+  let after = 0;
+
+  for (const file of files) {
+    const name = path.parse(file).name;
+    const input = path.join(dir, file);
+    before += await sizeOf(input);
+
+    const webmOut = path.join(outDir, `${name}.webm`);
+    const mp4Out = path.join(outDir, `${name}.mp4`);
+    const posterOut = path.join(outDir, `${name}.webp`);
+
+    // H.264 refuses odd dimensions, and these GIFs are 893px wide.
+    const evenDims = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+
+    await run(ffmpeg, [
+      "-y", "-hide_banner", "-loglevel", "error",
+      "-i", input,
+      "-vf", evenDims,
+      "-c:v", "libvpx-vp9",
+      "-crf", "44",
+      "-b:v", "0",
+      "-deadline", "good",
+      "-cpu-used", "2",
+      "-row-mt", "1",
+      "-pix_fmt", "yuv420p",
+      "-an",
+      webmOut,
+    ]);
+
+    await run(ffmpeg, [
+      "-y", "-hide_banner", "-loglevel", "error",
+      "-i", input,
+      "-vf", evenDims,
+      "-c:v", "libx264",
+      "-crf", "28",
+      "-preset", "slow",
+      "-pix_fmt", "yuv420p",
+      "-movflags", "+faststart",
+      "-an",
+      mp4Out,
+    ]);
+
+    // First frame, so something is on screen before the video decodes.
+    await run(ffmpeg, [
+      "-y", "-hide_banner", "-loglevel", "error",
+      "-i", input,
+      "-vframes", "1",
+      "-vf", evenDims,
+      posterOut,
+    ]);
+
+    const webmSize = await sizeOf(webmOut);
+    const mp4Size = await sizeOf(mp4Out);
+    after += webmSize;
+    console.log(
+      `  video ${name}  webm ${kb(webmSize)} / mp4 ${kb(mp4Size)} / poster ${kb(await sizeOf(posterOut))}`,
+    );
+  }
+
+  console.log(`video: ${kb(before)} -> ${kb(after)}`);
+}
+
 await photos();
 await audio();
+await backgrounds();
