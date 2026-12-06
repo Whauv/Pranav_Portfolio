@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 const CLIP_PATHS = [
   "polygon(25% 5%, 75% 5%, 95% 25%, 95% 75%, 75% 95%, 25% 95%, 5% 75%, 5% 25%)",
@@ -9,21 +10,23 @@ const CLIP_PATHS = [
   "polygon(10% 25%, 35% 0%, 75% 5%, 100% 35%, 95% 75%, 65% 100%, 20% 95%, 0% 60%)",
 ] as const;
 
+import { PHOTOS } from "../content/profile";
+
 interface GalleryItem {
   id: number;
   src: string;
+  thumb: string;
   alt: string;
   caption?: string;
 }
 
-const GALLERY_ITEMS: GalleryItem[] = [
-  { id: 1, src: "", alt: "About photo 1", caption: "Building things" },
-  { id: 2, src: "", alt: "About photo 2", caption: "Designing experiences" },
-  { id: 3, src: "", alt: "About photo 3", caption: "Late night coding" },
-  { id: 4, src: "", alt: "About photo 4", caption: "Creative process" },
-  { id: 5, src: "", alt: "About photo 5", caption: "The workspace" },
-  { id: 6, src: "", alt: "About photo 6", caption: "In the zone" },
-];
+const GALLERY_ITEMS: GalleryItem[] = PHOTOS.map((photo, i) => ({
+  id: i + 1,
+  src: `/photos/${photo.name}.webp`,
+  thumb: `/photos/${photo.name}@sm.webp`,
+  alt: photo.caption,
+  caption: photo.caption,
+}));
 
 export function ClippedGallery() {
   const [activeItem, setActiveItem] = useState<GalleryItem | null>(null);
@@ -42,6 +45,16 @@ export function ClippedGallery() {
     document.body.style.overflow = "";
   }, []);
 
+  // A modal with no keyboard exit is a trap, especially with the cursor hidden.
+  useEffect(() => {
+    if (!activeItem) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closePopup();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeItem, closePopup]);
+
   return (
     <>
       <div className="clipped-gallery">
@@ -55,21 +68,22 @@ export function ClippedGallery() {
             style={{ "--clip": CLIP_PATHS[i % CLIP_PATHS.length] } as CSSProperties}
           >
             <div className="clipped-gallery-media">
-              {item.src ? (
-                <img src={item.src} alt={item.alt} loading="lazy" />
-              ) : (
-                <div className="clipped-gallery-placeholder">
-                  <span className="placeholder-icon">🖼</span>
-                  <span className="placeholder-num">{String(i + 1).padStart(2, "0")}</span>
-                </div>
-              )}
+              <img
+                src={item.thumb}
+                srcSet={`${item.thumb} 560w, ${item.src} 1400w`}
+                sizes="(max-width: 640px) 45vw, 280px"
+                alt={item.alt}
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             {item.caption ? <span className="clipped-gallery-caption">{item.caption}</span> : null}
           </button>
         ))}
       </div>
 
-      {activeItem ? (
+      {activeItem
+        ? createPortal(
         <div
           className="clipped-popup-backdrop"
           onClick={closePopup}
@@ -78,26 +92,23 @@ export function ClippedGallery() {
           aria-label={activeItem.alt}
         >
           <div className="clipped-popup-content" onClick={(e) => e.stopPropagation()}>
-            {activeItem.src ? (
-              <img src={activeItem.src} alt={activeItem.alt} className="clipped-popup-img" />
-            ) : (
-              <div className="clipped-popup-placeholder">
-                <span>🖼</span>
-                <p>Image placeholder</p>
-              </div>
-            )}
+            <img src={activeItem.src} alt={activeItem.alt} className="clipped-popup-img" />
             {activeItem.caption ? <p className="clipped-popup-caption">{activeItem.caption}</p> : null}
             <button
               className="clipped-popup-close"
               onClick={closePopup}
-              aria-label="Close"
+              aria-label="Close image"
+              type="button"
+              autoFocus
               data-cursor="hover"
             >
-              ✕
+              <span aria-hidden="true">✕</span>
             </button>
           </div>
-        </div>
-      ) : null}
+        </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

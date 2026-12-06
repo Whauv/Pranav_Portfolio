@@ -1,0 +1,1056 @@
+/* Wave phonk layer: scanlines, RGB split, readable plates, deck, role timeline. */
+
+.page-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.22) 0 1px,
+    transparent 1px 3px
+  );
+  opacity: calc(0.3 + var(--bass) * 0.3);
+}
+
+.background-overlay {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 18%, rgba(4, 4, 12, 0.74) 100%),
+    linear-gradient(180deg, rgba(94, 242, 255, 0.05), rgba(255, 79, 216, 0.05));
+}
+
+/* Headlines carry an RGB split that breathes with the low end. */
+.hero-title,
+.timeline-section h2,
+.proof-section h2,
+.projects-section h2,
+.contact-scene h2{
+  position: relative;
+  color: var(--chrome);
+  text-shadow:
+    calc(var(--bass) * -4px) 0 0 rgba(94, 242, 255, 0.55),
+    calc(var(--bass) * 4px) 0 0 rgba(255, 79, 216, 0.5),
+    0 0 calc(18px + var(--bass) * 26px) rgba(94, 242, 255, 0.16);
+}
+
+/* The dimmed background carries the contrast now, so body text needs no
+   backing plate - only a measure narrow enough to read. */
+.text-scrim {
+  display: block;
+  max-width: 64ch;
+  color: var(--body-readable);
+}
+
+.proof-caption {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  color: rgba(233, 243, 255, 0.82);
+}
+
+.proof-metric {
+  color: var(--chrome);
+  text-shadow:
+    -2px 0 0 rgba(94, 242, 255, 0.5),
+    2px 0 0 rgba(255, 79, 216, 0.45);
+}
+
+.contact-scene .closing-copy,
+.contact-scene .contact-note {
+  display: block;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  border-radius: 0.7rem;
+  border-left: 2px solid rgba(255, 79, 216, 0.35);
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  color: var(--body-readable);
+}
+
+/* ── Role timeline ────────────────────────────────────────────── */
+
+.role-track {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2.4rem;
+}
+
+.role-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 1.4rem;
+}
+
+.role-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.role-rail::before {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  bottom: -2.4rem;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(94, 242, 255, 0.45), rgba(94, 242, 255, 0.04));
+}
+
+.role-item:last-child .role-rail::before {
+  display: none;
+}
+
+.role-dot {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--cyan);
+  box-shadow: 0 0 14px rgba(94, 242, 255, 0.55);
+}
+
+.role-item:first-child .role-dot {
+  background: var(--cyan);
+  box-shadow: 0 0 22px rgba(94, 242, 255, 0.85);
+}
+
+.role-period {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.92),
+    0 0 16px rgba(0, 0, 0, 0.75);
+}
+
+.role-title {
+  margin: 0.35rem 0 0.2rem;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 3.4vw, 2.2rem);
+  letter-spacing: 0.02em;
+  color: var(--chrome);
+}
+
+.role-org {
+  margin: 0;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.role-kind {
+  color: var(--text-label);
+}
+
+.role-place {
+  margin: 0.15rem 0 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--text-label);
+}
+
+.role-points {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.role-points li {
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.6rem;
+  border-left: 2px solid rgba(255, 79, 216, 0.3);
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--body-readable);
+}
+
+.role-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.role-chip {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid rgba(94, 242, 255, 0.28);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(207, 232, 255, 0.8);
+}
+
+/* ── Mixtape deck ─────────────────────────────────────────────── */
+
+.deck {
+  position: fixed;
+  top: 1.1rem;
+  right: 1.1rem;
+  z-index: 40;
+  width: 232px;
+  padding: 0.9rem;
+  border: 1px solid rgba(94, 242, 255, 0.22);
+  border-radius: 1rem;
+  /* The deck used to be a near-opaque slab punched into the backdrop. It
+     cannot be frosted instead: backdrop-filter needs to sample what is
+     behind it, and .page-shell sets isolation: isolate, which makes it a
+     backdrop root and leaves the filter nothing to read. Simply dropping
+     the alpha is worse than the slab, because body copy scrolls under the
+     deck and would read straight through it.
+
+     So it carries its own copy of the backdrop instead: the story loop's
+     poster frame, attached to the viewport rather than to the element, so
+     it lines up with the real backdrop behind it and stays lined up while
+     the page scrolls. The tint on top is opaque enough to hold the track
+     list, and nothing from the page can leak through. */
+  background:
+    linear-gradient(165deg, rgba(10, 10, 24, 0.62), rgba(4, 4, 12, 0.72)),
+    url("/video/story-loop.webp") center center / cover fixed,
+    linear-gradient(165deg, #0a0a18, #04040c);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 calc(22px + var(--bass) * 48px) rgba(94, 242, 255, calc(0.1 + var(--bass) * 0.3));
+}
+
+/* Fixed attachment is expensive to scroll on touch and iOS ignores it
+   outright, which would leave the poster misaligned with the backdrop. On
+   those screens it is scrolled with the element instead: the crop no longer
+   lines up, but at this size the deck reads as a lit skyline either way,
+   and it is still fully opaque, which is what matters here - the deck sits
+   directly over body copy on a narrow screen. */
+@media (max-width: 860px), (hover: none) {
+  .deck {
+    background:
+      linear-gradient(165deg, rgba(10, 10, 24, 0.72), rgba(4, 4, 12, 0.8)),
+      url("/video/story-loop.webp") center center / cover,
+      linear-gradient(165deg, #0a0a18, #04040c);
+  }
+}
+
+.deck-disc-area {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.deck-disc {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #10101f, #1d1d33, #0c0c18, #23233d, #10101f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.deck.is-playing .deck-disc {
+  animation: deck-spin 3.6s linear infinite;
+}
+
+.deck-disc-rings {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.05) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.deck-disc-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    135deg,
+    rgba(94, 242, 255, 0.35),
+    transparent 45%,
+    rgba(255, 79, 216, 0.3)
+  );
+  opacity: 0.6;
+}
+
+.deck-disc-hub {
+  position: absolute;
+  inset: 38%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px rgba(94, 242, 255, 0.4);
+}
+
+.deck-disc-no {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--cyan);
+}
+
+.deck-play {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(94, 242, 255, 0.4);
+  background: rgba(94, 242, 255, 0.08);
+  color: var(--cyan);
+  transition: background 200ms ease, transform 200ms ease;
+}
+
+.deck-play:hover {
+  background: rgba(94, 242, 255, 0.2);
+  transform: scale(1.06);
+}
+
+.deck-now {
+  display: grid;
+  gap: 0.1rem;
+  margin-bottom: 0.6rem;
+}
+
+.deck-now-label {
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--magenta);
+}
+
+.deck-now-title {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--chrome);
+}
+
+.deck-now-artist {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.deck-bar-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+}
+
+.deck-time {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  color: var(--text-label);
+}
+
+.deck-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 0.1rem;
+}
+
+.deck-track {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.38rem 0.4rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  text-align: left;
+  transition: background 180ms ease;
+}
+
+.deck-track:hover {
+  background: rgba(94, 242, 255, 0.08);
+}
+
+.deck-track-no {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-label);
+}
+
+.deck-track-side {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.deck-track.is-current .deck-track-side,
+.deck-track.is-current .deck-track-no {
+  color: var(--cyan);
+}
+
+.deck-track-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+  opacity: 0;
+}
+
+.deck-track.is-current .deck-track-eq {
+  opacity: 1;
+}
+
+.deck-track-eq i {
+  width: 2px;
+  height: 3px;
+  background: var(--cyan);
+}
+
+.deck.is-playing .deck-track.is-current .deck-track-eq i {
+  animation: deck-eq 620ms ease-in-out infinite alternate;
+}
+
+.deck-track-eq i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.deck-track-eq i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+@keyframes deck-spin {
+  to {
+    transform: rotate(360deg);
+  }}
+
+@keyframes deck-eq {
+  to {
+    height: 10px;
+  }}
+
+/* The photo gallery now holds real images. */
+.clipped-gallery-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85) contrast(1.05) brightness(0.9);
+  transition: filter 400ms ease, transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.clipped-gallery-item:hover .clipped-gallery-media img {
+  filter: saturate(1.1) contrast(1.08) brightness(1);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck.is-playing .deck-disc,
+  .deck.is-playing .deck-track.is-current .deck-track-eq i {
+    animation: none;
+  }
+
+  .page-shell::after {
+    opacity: 0.2;
+  }}
+
+@media (max-width: 860px) {
+  .deck {
+    width: auto;
+    left: 1.1rem;
+    right: 1.1rem;
+    top: auto;
+    bottom: 1.1rem;
+  }
+
+  .deck-list {
+    display: none;
+  }
+
+  /* The deck is fixed, so it takes up no space in the document. Below this
+     width it spans the viewport, and the last controls on a page were
+     scrolling underneath it: still visible, but the deck took the click.
+     Reserve the deck's own height plus its offset. */
+  .layout {
+    padding-bottom: 15rem;
+  }}
+
+/* The four things a recruiter is actually looking for. */
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+}
+.contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--chrome);
+  text-decoration: none;
+  background: rgba(8, 8, 20, 0.5);
+  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+.contact-link:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  transform: translateY(-2px);
+}
+.contact-link--primary {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 calc(10px + var(--bass) * 24px) rgba(94, 242, 255, 0.28);
+}
+
+/* ---------------------------------------------------------------
+   Projects. A grid, not a carousel: everything readable at once,
+   nothing moving away while you read it.
+   --------------------------------------------------------------- */
+
+.pg-root {
+  margin-top: 2.4rem;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 600ms ease, transform 600ms ease;
+}
+.pg-root.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.pg-loading {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.pg-lead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.8rem;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.pg-lead--secondary {
+  margin-top: 3.5rem;
+}
+.pg-lead-label {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.pg-lead-link {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+.pg-lead-link:hover {
+  color: var(--cyan);
+}
+
+/* Three across on desktop, stacking down rather than scrolling sideways. */
+.pg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+  gap: 1.1rem;
+}
+
+.pg-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 1.4rem 1.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 22, 0.86),
+    rgba(6, 6, 14, 0.92)
+  );
+  transition: border-color 200ms ease, transform 200ms ease;
+}
+.pg-card:hover {
+  border-color: rgba(94, 242, 255, 0.45);
+  transform: translateY(-3px);
+}
+
+.pg-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  margin-bottom: 1.1rem;
+}
+.pg-card-no {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--cyan);
+  padding-top: 0.35rem;
+}
+.pg-card-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.85rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--chrome);
+}
+.pg-card-type {
+  margin: 0.3rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.pg-card-result {
+  margin: 0 0 0.85rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--cyan);
+  font-family: var(--body);
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: var(--chrome);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
+}
+.pg-card-desc {
+  margin: 0 0 1.2rem;
+  font-family: var(--body);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.pg-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  list-style: none;
+  margin-top: auto;
+}
+.pg-chip {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pg-card-foot,
+.pg-row-links {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pg-link {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+.pg-link:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.pg-link--live {
+  border-color: rgba(94, 242, 255, 0.5);
+  color: var(--cyan);
+}
+.pg-link--none {
+  border-style: dashed;
+  color: rgba(255, 255, 255, 0.32);
+  cursor: default;
+}
+
+/* The remaining work: one line each, scannable. */
+.pg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pg-row-main {
+  min-width: 0;
+}
+.pg-row-title {
+  margin: 0;
+  display: inline;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
+  color: var(--chrome);
+}
+.pg-row-type {
+  display: inline;
+  margin: 0 0 0 0.7rem;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+}
+.pg-row-result {
+  margin: 0.45rem 0 0;
+  font-family: var(--body);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+  max-width: 62ch;
+}
+
+@media (max-width: 720px) {
+  .pg-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+  .pg-card-title {
+    font-size: 1.6rem;
+  }}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-root,
+  .pg-card {
+    transition: none;
+  }
+  .pg-card:hover {
+    transform: none;
+  }}
+
+/* Cards arrive with the fetch, after the app-wide reveal observer has already
+   scanned, so they animate off the root class instead of data-reveal. */
+.pg-card,
+.pg-row {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 520ms ease, transform 520ms ease;
+  transition-delay: var(--pg-delay, 0ms);
+}
+.pg-root.is-visible .pg-card,
+.pg-root.is-visible .pg-row {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-card,
+  .pg-row {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }}
+
+/* The deck is fixed to the top-right, so without a reserved strip it sits on
+   top of whatever the page puts there. 232px panel + its offset and gap. */
+@media (min-width: 1100px) {
+  .layout {
+    padding-right: calc(232px + 3.5rem);
+  }
+}
+
+/* ---------------------------------------------------------------
+   Hero. Name, role, and the four links a recruiter wants, all
+   above the fold before anyone has to click anything.
+   --------------------------------------------------------------- */
+
+.landing-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.landing-eyebrow {
+  margin: 0 0 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.landing-role {
+  margin: 0.4rem 0 0.9rem;
+  max-width: 54ch;
+  font-family: var(--body);
+  font-size: clamp(1rem, 1.5vw, 1.18rem);
+  line-height: 1.55;
+  color: var(--chrome);
+}
+
+.landing-meta {
+  margin: 0 0 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.92),
+    0 0 14px rgba(0, 0, 0, 0.7);
+}
+
+.landing-links {
+  justify-content: center;
+  margin-top: 1.5rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Two lines at 84px with 1.25 line-height need 210px; give it room so the
+   descender on Chopdekar is not clipped. */
+.hero-particle-text {
+  height: 250px;
+}
+
+@media (max-width: 720px) {
+  .hero-particle-text {
+    height: 185px;
+  }
+  .landing-eyebrow {
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+  }
+  .landing-links {
+    gap: 0.45rem;
+  }}
+
+/* The name is the one thing on this screen that has to be unambiguous, so it
+   gets its own scrim rather than competing with the artwork behind it. */
+.landing-copy::after {
+  content: none;
+}
+
+/* A pool behind the copy, not a blanket over the picture. It used to run to
+   0.82 across most of the frame, which buried the wallpaper. */
+.landing-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 46% 34% at 50% 50%,
+    rgba(4, 4, 12, 0.5),
+    rgba(4, 4, 12, 0.2) 55%,
+    transparent 76%
+  );
+  pointer-events: none;
+}
+
+.landing-copy {
+  position: relative;
+  z-index: 1;
+}
+/* The tracklist carries two meanings now: the chapter you are reading and the
+   track that is playing. They are usually the same, but no longer have to be. */
+.deck-track.is-page .deck-track-side {
+  color: var(--chrome);
+}
+.deck-track.is-page::before {
+  content: "";
+  position: absolute;
+  left: -0.55rem;
+  top: 50%;
+  width: 2px;
+  height: 1em;
+  transform: translateY(-50%);
+  background: var(--cyan);
+}
+.deck-track {
+  position: relative;
+}
+
+/* The caption sat at 35% white, which is below readable on the dark backdrop. */
+.clipped-popup-caption {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+/* The close button is fixed to the viewport, so it needs to clear the deck. */
+.clipped-popup-backdrop {
+  z-index: 9999;
+}
+/* ---------------------------------------------------------------
+   Loader. The old one spun four rings of repeated text in gold:
+   off-palette, overlapping, and truncated mid-word. One dial now.
+   --------------------------------------------------------------- */
+
+.orbit-rig {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(42vmin, 260px);
+  height: min(42vmin, 260px);
+}
+
+.orbit-dial {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.orbit-dial-track {
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1.5;
+}
+
+.orbit-dial-fill {
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  /* pathLength=1, so dasharray/offset work in plain fractions. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 6px rgba(94, 242, 255, 0.55));
+}
+
+.orbit-counter-number {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  gap: 0.1em;
+  font-family: var(--display);
+  color: var(--chrome);
+}
+
+.orbit-counter-value {
+  font-size: clamp(2.6rem, 9vmin, 4.2rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.orbit-counter-suffix {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--cyan);
+}
+
+.orbit-text {
+  margin-top: 2.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.orbit-label {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.orbit-progress {
+  width: min(44vw, 300px);
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.orbit-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  transform-origin: left center;
+}
+
+.orbit-ambient {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(94, 242, 255, 0.16),
+    transparent 62%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-dial-fill {
+    transition: none;
+  }
+}
+
+/* The procedural backdrop fills its .background-media wrapper the same way
+   the video does, so every dim/blur rule above applies to it unchanged. */
+.procedural-backdrop {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* On the hero the invite sits over bright footage, so it carries its own
+   contrast rather than relying on the backdrop being dark. */
+.landing-stage .scroll-invite {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.92),
+    0 0 16px rgba(0, 0, 0, 0.75);
+}

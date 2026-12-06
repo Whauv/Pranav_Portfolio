@@ -1,0 +1,84 @@
+{
+  "link-select": {
+    "src": "/cursor/link-select.webp",
+    "cell": 96,
+    "frames": 3,
+    "hotX": 0.0729,
+    "hotY": 0,
+    "durations": [
+      2200,
+      300,
+      700
+    ]
+  },
+  "normal-select": {
+    "src": "/cursor/normal-select.webp",
+    "cell": 96,
+    "frames": 5,
+    "hotX": 0,
+    "hotY": 0,
+    "durations": [
+      2200,
+      83,
+      117,
+      83,
+      1117
+    ]
+  },
+  "precision-select": {
+    "src": "/cursor/precision-select.webp",
+    "cell": 96,
+    "frames": 1,
+    "hotX": 0.5,
+    "hotY": 0.5,
+    "durations": [
+      0
+    ]
+  },
+  "text-select": {
+    "src": "/cursor/text-select.webp",
+    "cell": 96,
+    "frames": 1,
+    "hotX": 0.5,
+    "hotY": 0.5,
+    "durations": [
+      0
+    ]
+  },
+  "unavailable": {
+    "src": "/cursor/unavailable.webp",
+    "cell": 96,
+    "frames": 3,
+    "hotX": 0.1979,
+    "hotY": 0.1979,
+    "durations": [
+      2200,
+      300,
+      700
+    ]
+  },
+  "working-in-background": {
+    "src": "/cursor/working-in-background.webp",
+    "cell": 96,
+    "frames": 15,
+    "hotX": 0,
+    "hotY": 0,
+    "durations": [
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      300,
+      100,
+      83,
+      117,
+      83,
+      217,
+      300,
+      300,
+      300
+    ]
+  }
+}

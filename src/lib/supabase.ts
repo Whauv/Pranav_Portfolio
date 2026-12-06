@@ -3,19 +3,21 @@ import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 
-if (!SUPABASE_URL || !SUPABASE_KEY) {
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+if (!isSupabaseConfigured) {
   console.warn(
-    "[Supabase] Missing env vars. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env",
+    "[Supabase] Missing env vars — visit counter disabled. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env",
   );
 }
 
-export const supabase = createClient(
-  SUPABASE_URL || "https://example.supabase.co",
-  SUPABASE_KEY || "public-anon-key-placeholder",
-);
+export const supabase = isSupabaseConfigured
+  ? createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
 
-export async function recordVisitAndGetCount(): Promise<number> {
+export async function recordVisitAndGetCount(): Promise<number | null> {
   const SESSION_KEY = "pf_visit_counted";
+  if (!supabase) return null;
 
   try {
     if (typeof window !== "undefined" && sessionStorage.getItem(SESSION_KEY)) {
@@ -36,15 +38,13 @@ export async function recordVisitAndGetCount(): Promise<number> {
     return data as number;
   } catch (err) {
     console.error("[Visits]", err);
-    const { data } = await supabase
-      .from("visit_counter")
-      .select("hits")
-      .single();
-    return (data?.hits as number) ?? 0;
+    return null;
   }
 }
 
 export function subscribeToVisits(callback: (count: number) => void) {
+  if (!supabase) return null;
+
   return supabase
     .channel("visit-counter")
     .on(

@@ -66,11 +66,58 @@ P_Portfolio/
 └─ vite.config.ts
 ```
 
+## Assets
+
+Optimized assets live in `public/` and are committed. They are generated from
+originals in `assets-src/`, which is **not** committed — keep your originals
+there locally (or anywhere) and regenerate with:
+
+```powershell
+npm.cmd run assets
+```
+
+That script (`scripts/optimize-assets.mjs`) produces:
+
+- **Photos** → WebP at two widths: `name.webp` (1400w, lightbox) and
+  `name@sm.webp` (560w, grid). The grid uses `srcset` so it only pulls the
+  small one.
+- **Audio** → Opus/WebM at 64k (primary) plus an MP3 VBR ~100k fallback for
+  browsers without Opus-in-WebM. `useMixtape` picks via `canPlayType`.
+- **Backgrounds** → VP9/WebM (primary) plus H.264/MP4, and a WebP poster
+  frame from frame one. Drop a `.gif`, `.mp4` or `.mov` in
+  `assets-src/video/` and the `BackgroundLoop` component picks whichever
+  source the browser supports. Output width is capped at 1280.
+- **Cursors** → Windows `.ani`/`.cur` files in `assets-src/cursor/` are
+  unpacked into horizontal WebP sprite sheets plus `cursors.json`, which
+  carries each one's frame count, hotspot and per-frame timings. No browser
+  can animate a CSS cursor, so `App.tsx` hides the native pointer and draws
+  the frames itself.
+
+To add a photo, drop it in `assets-src/photos/`, run the script, and add its
+base name to `PHOTOS` in `src/content/profile.ts`.
+
 ## Notes
 
-- The animated backgrounds currently come from externally hosted Behance GIF assets.
-- The soundtrack uses a hidden YouTube player and may still be affected by browser autoplay rules.
-- The contact scene includes a phone-number placeholder that can be replaced later with a real number.
+- Both backgrounds are self-hosted video loops: the hero (20.6 MB of 1080p
+  in, 390 KB of WebM out) and the story screen (183 MB of 4K60 in, 1.6 MB
+  out, capped to 1280 wide at 30fps). `?bg=procedural` swaps both for
+  `ProceduralBackdrop`, a canvas backdrop that ships no asset at all, and is
+  the fallback if the footage ever has to come out.
+- **Third-party artwork, unresolved.** Three things on this site belong to
+  other people and need rights sorted before it is deployed publicly:
+  the hero loop (pixel-lofi city, from moewalls.com), the story loop
+  (night-city pixel, also from moewalls.com) and the pointer
+  (Rimuru Tempest Slime Cursor Set by Cursors-4U.com, with the busy
+  animation derived from a sprite by @yagochavez on DeviantArt). The cursor
+  set is **CC Attribution-NonCommercial 4.0** — see
+  `assets-src/cursor/LICENSE.txt` — so it requires visible credit and, on a
+  strict reading, does not cover a portfolio used to win work. The depicted
+  character is separately copyrighted and no CC licence from a fan-art site
+  can grant rights to it.
+- Audio starts only on an explicit click, so browser autoplay rules do not
+  apply. The Web Audio graph is built inside that first gesture.
+- The soundtrack files are commercial tracks; sort out licensing before
+  deploying this publicly.
 
 ## Customization
 
