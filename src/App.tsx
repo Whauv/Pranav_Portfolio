@@ -219,14 +219,23 @@ function SignalField({ className = "" }: { className?: string }) {
 }
 
 /**
- * Which background the site uses.
- *   "procedural" - drawn in canvas. No asset, no licence, nothing to serve.
- *   "video"      - looping footage from public/video, which no longer exists.
- *                  The third-party artwork that used to live there was
- *                  removed; drop your own loops in and this path works again.
- * Switch with ?bg=video to preview footage without a rebuild.
+ * The backdrop is chosen per screen, because the two screens want different
+ * things from it.
+ *   intro - the landing screen. A looping pixel-lofi city, which can carry
+ *           detail the drawn one cannot because nothing has to read over it
+ *           except the name.
+ *   story - a night city loop. It sits behind body text all the way down, so
+ *           the CSS holds it at low opacity and blurs it; the footage is
+ *           only ever atmosphere there, never something to read.
+ * ?bg=procedural swaps both for the drawn canvas backdrop, which needs no
+ * asset and is the fallback if the footage ever has to come out.
  */
-const BACKGROUND_MODE: "video" | "procedural" = "procedural";
+const BACKGROUNDS = {
+  intro: { kind: "video", base: "/video/hero-loop" },
+  story: { kind: "video", base: "/video/story-loop" },
+} as const;
+
+type BackdropName = keyof typeof BACKGROUNDS;
 
 /** Guided scroll pace. 0.06 px/ms is ~60px a second: slow enough to read,
  *  fast enough that the page visibly moves the moment you press play. */
@@ -234,18 +243,43 @@ const AUTO_SCROLL_PX_PER_MS = 0.06;
 /** Ignore frame gaps longer than this, so a backgrounded tab cannot lurch. */
 const MAX_AUTO_SCROLL_FRAME_MS = 50;
 
-function backgroundMode() {
-  if (typeof window === "undefined") return BACKGROUND_MODE;
-  const override = new URLSearchParams(window.location.search).get("bg");
-  return override === "procedural" || override === "video"
-    ? override
-    : BACKGROUND_MODE;
+/**
+ * The pointer is a Windows cursor theme, unpacked into sprite sheets by
+ * scripts/optimize-assets.mjs. No browser animates a CSS cursor, so the site
+ * draws the frames itself; public/cursor/cursors.json carries each sheet's
+ * frame count, hotspot and per-frame timings.
+ */
+interface CursorSheet {
+  src: string;
+  cell: number;
+  frames: number;
+  hotX: number;
+  hotY: number;
+  durations: number[];
+}
+
+/** Rendered size of the pointer, in CSS pixels. */
+const CURSOR_SIZE = 44;
+
+const CURSOR_FOR = {
+  default: "normal-select",
+  hover: "link-select",
+  trace: "link-select",
+  drag: "precision-select",
+} as const;
+
+/** The ?bg= override, or null when each screen keeps its own choice. */
+function backgroundOverride(): "video" | "procedural" | null {
+  if (typeof window === "undefined") return null;
+  const value = new URLSearchParams(window.location.search).get("bg");
+  return value === "procedural" || value === "video" ? value : null;
 }
 
 /** A looping background. Falls back to the poster frame when the visitor has
  *  asked for reduced motion, or when the browser cannot play either source. */
-function BackgroundLoop({ base }: { base: string }) {
+function BackgroundLoop({ base, active }: { base: string; active: boolean }) {
   const [stills, setStills] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -255,12 +289,22 @@ function BackgroundLoop({ base }: { base: string }) {
     return () => query.removeEventListener("change", apply);
   }, []);
 
+  // The hidden backdrop is only faded to opacity 0, so without this it keeps
+  // decoding 30fps of video behind whatever you are actually reading.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (active) void video.play().catch(() => undefined);
+    else video.pause();
+  }, [active, stills]);
+
   if (stills) {
     return <img src={`${base}.webp`} alt="" aria-hidden="true" />;
   }
 
   return (
     <video
+      ref={videoRef}
       autoPlay
       muted
       loop
@@ -276,10 +320,29 @@ function BackgroundLoop({ base }: { base: string }) {
   );
 }
 
-const BACKGROUND_LOOPS = {
-  intro: "/video/intro-loop",
-  story: "/video/story-loop",
-} as const;
+/** One screen's backdrop: whatever BACKGROUNDS says, unless ?bg= overrides
+ *  it. A screen forced to "video" with no footage of its own borrows the
+ *  hero loop, since the override exists only for side-by-side comparison. */
+function Backdrop({
+  name,
+  override,
+  active,
+}: {
+  name: BackdropName;
+  override: "video" | "procedural" | null;
+  active: boolean;
+}) {
+  const entry = BACKGROUNDS[name];
+  if ((override ?? entry.kind) === "procedural") {
+    return <ProceduralBackdrop variant={name} />;
+  }
+  return (
+    <BackgroundLoop
+      base={"base" in entry ? entry.base : BACKGROUNDS.intro.base}
+      active={active}
+    />
+  );
+}
 
 function formatCount(
   value: number,
@@ -635,8 +698,11 @@ function PortfolioMenuGallery({
               style={
                 {
                   // Drawn from the item's own hue rather than an image, so
-                  // the tiles carry no asset and no licence either.
-                  "--menu-gallery-artwork": `radial-gradient(circle at 30% 20%, hsl(${item.hue} 85% 62% / 0.5), transparent 58%), linear-gradient(145deg, hsl(${item.hue} 70% 20%), #06060e 78%)`,
+                  // the tiles carry no asset and no licence either. Every
+                  // stop keeps some alpha: the tile is a tint over the
+                  // backdrop, not a lid on it, so the city still moves
+                  // behind the card.
+                  "--menu-gallery-artwork": `radial-gradient(circle at 30% 20%, hsl(${item.hue} 85% 62% / 0.42), transparent 58%), linear-gradient(145deg, hsl(${item.hue} 70% 20% / 0.52), hsl(240 40% 4% / 0.46) 78%)`,
                   "--menu-gallery-position": item.position,
                   "--menu-gallery-filter": "saturate(1.05) contrast(1.02) brightness(0.92)",
                 } as CSSProperties
@@ -669,7 +735,7 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [orbitLoading, setOrbitLoading] = useState(false);
   const [orbitDone, setOrbitDone] = useState(false);
-  const [bgMode] = useState(backgroundMode);
+  const [bgOverride] = useState(backgroundOverride);
   const [revealReady, setRevealReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFocusIndex, setMenuFocusIndex] = useState(0);
@@ -683,6 +749,9 @@ export default function App() {
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorRippleRef = useRef<HTMLDivElement>(null);
   const rippleTimeoutRef = useRef<number | null>(null);
+  const sheetsRef = useRef<Record<string, CursorSheet> | null>(null);
+  /** True while a loading screen owns the view, so the pointer goes busy. */
+  const busyRef = useRef(false);
   const cursorRafRef = useRef<number>(0);
   const vinylRotationRef = useRef(0);
   const spinSpeedRef = useRef(0);
@@ -857,6 +926,11 @@ export default function App() {
 
   const [cursorReady, setCursorReady] = useState(false);
 
+  // Read by the cursor loop, which owns no React state of its own.
+  useEffect(() => {
+    busyRef.current = !isLoaded || orbitLoading;
+  }, [isLoaded, orbitLoading]);
+
   useEffect(() => {
     if (!window.matchMedia("(pointer: fine)").matches) return;
 
@@ -885,12 +959,13 @@ export default function App() {
     let dotY = pointerY;
     let ringX = pointerX;
     let ringY = pointerY;
-    let prevX = pointerX;
-    let prevY = pointerY;
-    let velX = 0;
-    let velY = 0;
-
     let state: State = "default";
+
+    /** Sprite playback: which sheet is mounted, and where in its own clock. */
+    let shownSheet = "";
+    let frame = 0;
+    let frameAge = 0;
+    let lastFrameAt = 0;
     /** The element the ring is tracing, if any. Re-measured once a frame -
      *  one rect, not a rect per interactive element as the old loop did. */
     let traced: Element | null = null;
@@ -960,11 +1035,14 @@ export default function App() {
     const onEnter = () => wrap.classList.add("is-live");
 
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.max(lo, Math.min(hi, v));
 
-    const tick = () => {
+    const tick = (now: number) => {
       cursorRafRef.current = requestAnimationFrame(tick);
+
+      // Clamped, so a tab that was in the background does not fast-forward
+      // the whole animation the moment it comes back.
+      const frameMs = lastFrameAt ? Math.min(now - lastFrameAt, 120) : 16;
+      lastFrameAt = now;
 
       let dotTargetX = pointerX;
       let dotTargetY = pointerY;
@@ -1024,25 +1102,61 @@ export default function App() {
         ring.style.borderRadius = `${ringR}px`;
       }
 
-      // Stretch the dot along its own travel. Subtle, and it is what makes a
-      // custom cursor feel attached to the hand rather than floating.
-      velX = lerp(velX, dotX - prevX, 0.2);
-      velY = lerp(velY, dotY - prevY, 0.2);
-      prevX = dotX;
-      prevY = dotY;
+      // --- Sprite: pick the cursor, then step its own frame clock ---------
+      const sheets = sheetsRef.current;
+      const wanted = busyRef.current ? "working-in-background" : CURSOR_FOR[state];
+      const sheet = sheets?.[wanted];
 
-      const speed = Math.hypot(velX, velY);
-      const stretch = reduced.matches ? 1 : 1 + clamp(speed / 26, 0, 1) * 0.9;
-      const angle = speed > 0.15 ? (Math.atan2(velY, velX) * 180) / Math.PI : 0;
+      if (sheet) {
+        if (wanted !== shownSheet) {
+          shownSheet = wanted;
+          frame = 0;
+          frameAge = 0;
+          dot.style.backgroundImage = `url("${sheet.src}")`;
+          dot.style.backgroundSize = `${CURSOR_SIZE * sheet.frames}px ${CURSOR_SIZE}px`;
+          dot.style.backgroundPosition = "0px 0px";
+          dot.classList.add("has-sprite");
+        }
 
-      // The -50% centres each element on its own current size, which matters
-      // because the ring resizes to trace whatever it is over.
-      dot.style.transform =
-        `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%) ` +
-        `rotate(${angle}deg) scale(${stretch}, ${1 / Math.sqrt(stretch)})`;
+        // These cursors carry a per-frame rate, not one global speed: the
+        // idle pose holds for 2.2s and then blinks over a few 83ms frames.
+        if (sheet.frames > 1 && !reduced.matches) {
+          frameAge += frameMs;
+          let guard = 0;
+          while (frameAge >= (sheet.durations[frame] || 100) && guard < 60) {
+            frameAge -= sheet.durations[frame] || 100;
+            frame = (frame + 1) % sheet.frames;
+            guard += 1;
+          }
+          dot.style.backgroundPosition = `${-frame * CURSOR_SIZE}px 0px`;
+        }
+      }
+
+      // The sprite is placed by its hotspot, so the tip of the pointer lands
+      // where the pointer actually is rather than at the image's centre.
+      const hotX = (sheet?.hotX ?? 0) * CURSOR_SIZE;
+      const hotY = (sheet?.hotY ?? 0) * CURSOR_SIZE;
+      dot.style.transform = `translate3d(${dotX - hotX}px, ${dotY - hotY}px, 0)`;
+
+      // The ring still centres on itself, because it resizes to trace things.
       ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
       ripple.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
     };
+
+    // Load the sheet manifest, then warm every image so the first hover does
+    // not show a gap while the browser fetches it.
+    let alive = true;
+    void fetch("/cursor/cursors.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Record<string, CursorSheet> | null) => {
+        if (!alive || !data) return;
+        sheetsRef.current = data;
+        for (const sheet of Object.values(data)) {
+          const img = new Image();
+          img.src = sheet.src;
+        }
+      })
+      .catch(() => undefined);
 
     wrap.classList.add("is-default");
     window.addEventListener("mousemove", onMove, { passive: true });
@@ -1053,6 +1167,7 @@ export default function App() {
     cursorRafRef.current = requestAnimationFrame(tick);
 
     return () => {
+      alive = false;
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
@@ -1577,7 +1692,7 @@ export default function App() {
     >
       <div ref={cursorWrapRef} className="dir-cursor-wrap" aria-hidden="true">
         <div ref={cursorRingRef} className="dir-cursor-ring" />
-        <div ref={cursorRef} className="dir-cursor-dot" />
+        <div ref={cursorRef} className="dir-cursor-sprite" />
         <div ref={cursorRippleRef} className="dir-cursor-ripple" />
       </div>
       <div className={`site-loader${isLoaded ? " is-loaded" : ""}`} aria-hidden={isLoaded}>
@@ -1588,18 +1703,10 @@ export default function App() {
         </div>
       </div>
       <div className="background-media intro-background" aria-hidden="true">
-        {bgMode === "procedural" ? (
-          <ProceduralBackdrop variant="intro" />
-        ) : (
-          <BackgroundLoop base={BACKGROUND_LOOPS.intro} />
-        )}
+        <Backdrop name="intro" override={bgOverride} active={!storyActive} />
       </div>
       <div className="background-media story-background" aria-hidden="true">
-        {bgMode === "procedural" ? (
-          <ProceduralBackdrop variant="story" />
-        ) : (
-          <BackgroundLoop base={BACKGROUND_LOOPS.story} />
-        )}
+        <Backdrop name="story" override={bgOverride} active={storyActive} />
       </div>
       <div className="background-overlay" style={{ opacity: overlayOpacity }} />
       <div className="vignette-overlay" aria-hidden="true" />

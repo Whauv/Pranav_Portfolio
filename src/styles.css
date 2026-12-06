@@ -113,7 +113,7 @@ img {
   opacity: 1;
 }
 
-.dir-cursor-dot,
+.dir-cursor-sprite,
 .dir-cursor-ring,
 .dir-cursor-ripple {
   position: fixed;
@@ -125,24 +125,26 @@ img {
 /* Centring is a -50% translate, not a negative margin: the ring resizes to
    trace whatever it is over, and a fixed margin only centres one size. */
 
-.dir-cursor-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #eafcff;
-  box-shadow:
-    0 0 10px rgba(94, 242, 255, 0.9),
-    0 0 26px rgba(94, 242, 255, 0.35);
-  transition:
-    width 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    height 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    background 180ms ease,
-    opacity 180ms ease;
+/* The pointer sprite. Sized here, but positioned by its hotspot from
+   script, so the tip lands on the real pointer rather than the centre. */
+.dir-cursor-sprite {
+  width: 44px;
+  height: 44px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+  transition: opacity 180ms ease;
+}
+
+/* Until the sheets land there is nothing to draw, and an empty 44px box
+   would read as a missing image. */
+.dir-cursor-sprite:not(.has-sprite) {
+  opacity: 0;
 }
 
 .dir-cursor-ring {
   width: 34px;
   height: 34px;
+  opacity: 0;
   border: 1px solid rgba(234, 252, 255, 0.4);
   border-radius: 999px;
   /* Width, height and radius are set from script when the ring traces an
@@ -184,14 +186,14 @@ img {
 
 /* Tracing a button: the ring becomes the button's own outline, so the
    cursor reads as "this is the thing you are about to press". */
+.dir-cursor-wrap.is-trace .dir-cursor-ring,
+.dir-cursor-wrap.is-hover .dir-cursor-ring {
+  opacity: 1;
+}
+
 .dir-cursor-wrap.is-trace .dir-cursor-ring {
   border-color: rgba(94, 242, 255, 0.85);
   background: rgba(94, 242, 255, 0.07);
-}
-
-.dir-cursor-wrap.is-trace .dir-cursor-dot {
-  width: 5px;
-  height: 5px;
 }
 
 /* Too large to trace, so the ring just opens up instead. */
@@ -204,11 +206,8 @@ img {
   opacity: 0;
 }
 
-.dir-cursor-wrap.is-drag .dir-cursor-dot {
-  width: 46px;
-  height: 10px;
-  border-radius: 999px;
-  background: rgba(234, 252, 255, 0.9);
+.dir-cursor-wrap.is-drag .dir-cursor-sprite {
+  opacity: 0.85;
 }
 
 .dir-cursor-wrap.is-down .dir-cursor-ring {
@@ -216,11 +215,10 @@ img {
   background: rgba(255, 79, 216, 0.08);
 }
 
-.dir-cursor-wrap.is-down .dir-cursor-dot {
-  background: #ff4fd8;
-  box-shadow:
-    0 0 14px rgba(255, 79, 216, 0.9),
-    0 0 34px rgba(255, 79, 216, 0.4);
+/* A press squashes the slime a little. transform is owned by script, so
+   the nudge goes on scale, which composes on top of it. */
+.dir-cursor-wrap.is-down .dir-cursor-sprite {
+  scale: 0.86;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -228,7 +226,7 @@ img {
     transition: none !important;
   }
 
-  .dir-cursor-dot,
+  .dir-cursor-sprite,
   .dir-cursor-ring {
     transition: none !important;
   }
@@ -750,7 +748,26 @@ img {
   width: 100vw;
   height: 100dvh;
   padding: 2rem clamp(1.4rem, 4vw, 3.6rem);
+  /* The tiles behind this are translucent on purpose, so the page under
+     the menu has to stop being readable or its body copy shows through
+     them. Blurring here rather than on each tile does that once, and is
+     the only place it works: the tiles live in a 3D rendering context. */
   background: rgba(2, 2, 4, 0.18);
+  backdrop-filter: blur(18px) saturate(1.05);
+  -webkit-backdrop-filter: blur(18px) saturate(1.05);
+}
+
+/* Without the blur the translucency is a liability, not an effect: the
+   page would read straight through the tiles. Pay for it with opacity
+   instead wherever backdrop-filter is unavailable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .portfolio-nav-panel {
+    background: rgba(2, 2, 4, 0.9);
+  }
+
+  .menu-gallery-card {
+    background: rgba(9, 7, 18, 0.88);
+  }
 }
 
 .portfolio-nav-label {
@@ -1094,7 +1111,12 @@ img {
   padding: 0;
   border: 1px solid rgba(245, 200, 66, 0.16);
   border-radius: 2rem;
-  background: rgba(9, 7, 18, 0.84);
+  /* Tinted, not filled, so the backdrop reads through the tile. There is
+     deliberately no backdrop-filter here: the gallery sits in a 3D
+     rendering context (.menu-gallery-track sets perspective and the cards
+     preserve-3d), and a filter on an element inside one is dropped. The
+     blur is taken on .portfolio-nav-panel instead, which is flat. */
+  background: rgba(9, 7, 18, 0.3);
   overflow: hidden;
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
@@ -1183,11 +1205,14 @@ img {
   transform: scale(1.03);
 }
 
+/* The wash is pulled back to the bottom of the tile, where the number and
+   the title sit. Above that line there is nothing to protect, so the
+   backdrop is left alone. */
 .menu-gallery-card-overlay {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 18%),
-    linear-gradient(180deg, rgba(10, 7, 22, 0.08), rgba(10, 7, 22, 0.84)),
-    radial-gradient(circle at 50% 120%, rgba(9, 7, 20, 0.96), rgba(9, 7, 20, 0.12));
+    linear-gradient(180deg, transparent 38%, rgba(10, 7, 22, 0.58)),
+    radial-gradient(circle at 50% 120%, rgba(9, 7, 20, 0.88), rgba(9, 7, 20, 0));
 }
 
 .menu-gallery-card-content {
@@ -2056,6 +2081,14 @@ img {
   opacity: 1;
 }
 
+/* The hero loop is the thing you are meant to look at, so it is left close
+   to as shot. Contrast for the copy is bought on the text itself rather
+   than by dimming the whole frame. */
+.intro-background video,
+.intro-background img {
+  filter: saturate(1.08) contrast(1.04) brightness(0.95);
+}
+
 .story-background {
   opacity: 0;
   inset: -6vh -4vw;
@@ -2072,14 +2105,17 @@ img {
 }
 
 /* The hero gets the full image. Once you are reading, the background drops
-   back to atmosphere so the words are the thing with the most contrast. */
+   back so the words keep the most contrast - but only far enough that the
+   city still reads as a city. The footage is mostly near-black with small
+   neon highlights, so even at this strength the brightest pixel behind a
+   line of body text stays well under it. */
 .page-shell.story-active .story-background {
-  opacity: 0.3;
+  opacity: 0.44;
 }
 
 .page-shell.story-active .story-background img,
 .page-shell.story-active .story-background video {
-  filter: saturate(0.8) contrast(0.95) brightness(0.52) blur(3px);
+  filter: saturate(0.92) contrast(0.98) brightness(0.68) blur(2px);
   transform: scale(1.04);
 }
 
@@ -2098,14 +2134,17 @@ img {
     linear-gradient(165deg, rgba(6, 5, 13, 0.24), rgba(5, 4, 13, 0.72));
 }
 
+/* This used to reach 0.8 by the bottom edge, which on a video backdrop read
+   as a dead purple band under every screen rather than a vignette. It only
+   has to settle the foot of the frame, so it starts lower and ends lighter. */
 .vignette-overlay {
   inset: 0;
   z-index: -3;
   background: linear-gradient(
     to bottom,
-    transparent 40%,
-    rgba(10, 0, 40, 0.55) 75%,
-    rgba(10, 0, 40, 0.8) 100%
+    transparent 52%,
+    rgba(10, 0, 40, 0.26) 78%,
+    rgba(10, 0, 40, 0.46) 100%
   );
 }
 
@@ -4088,6 +4127,11 @@ ol {
   width: 100%;
   height: 240px;
   display: block;
+  /* A canvas takes no text-shadow, so the glyphs get their contrast from a
+     drop-shadow on the element. This is what lets the footage stay bright. */
+  filter:
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 22px rgba(0, 0, 0, 0.6));
 }
 
 /* ======== CLIPPED GALLERY ======== */
