@@ -260,6 +260,8 @@ interface CursorSheet {
 
 /** Rendered size of the pointer, in CSS pixels. */
 const CURSOR_SIZE = 44;
+/** How long the click ripple takes to open out and fade. */
+const RIPPLE_MS = 500;
 
 const CURSOR_FOR = {
   default: "normal-select",
@@ -748,7 +750,6 @@ export default function App() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorRingRef = useRef<HTMLDivElement>(null);
   const cursorRippleRef = useRef<HTMLDivElement>(null);
-  const rippleTimeoutRef = useRef<number | null>(null);
   const sheetsRef = useRef<Record<string, CursorSheet> | null>(null);
   /** True while a loading screen owns the view, so the pointer goes busy. */
   const busyRef = useRef(false);
@@ -966,6 +967,13 @@ export default function App() {
     let frame = 0;
     let frameAge = 0;
     let lastFrameAt = 0;
+    /** Press state and the click ripple's own clock. Both the squash and the
+     *  ripple are drawn from here rather than from CSS, because a `scale`
+     *  property or a scaling keyframe composes *outside* the `transform`
+     *  this loop writes, which scales the position along with the artwork
+     *  and throws both off the pointer. */
+    let pressed = false;
+    let rippleStart = -Infinity;
     /** The element the ring is tracing, if any. Re-measured once a frame -
      *  one rect, not a rect per interactive element as the old loop did. */
     let traced: Element | null = null;
@@ -1013,21 +1021,15 @@ export default function App() {
 
     const onDown = () => {
       wrap.classList.add("is-down");
-      ripple.classList.remove("is-pulsing");
-      // Force a reflow so the animation restarts on a rapid second click.
-      void ripple.offsetWidth;
-      ripple.classList.add("is-pulsing");
-      if (rippleTimeoutRef.current) {
-        window.clearTimeout(rippleTimeoutRef.current);
-      }
-      rippleTimeoutRef.current = window.setTimeout(() => {
-        ripple.classList.remove("is-pulsing");
-        rippleTimeoutRef.current = null;
-      }, 520);
+      pressed = true;
+      // Restarting is just moving the clock back, so a rapid second click
+      // needs no class juggling and no forced reflow.
+      rippleStart = performance.now();
     };
 
     const onUp = (event: MouseEvent) => {
       wrap.classList.remove("is-down");
+      pressed = false;
       pickTarget(event.target);
     };
 
@@ -1136,11 +1138,31 @@ export default function App() {
       // where the pointer actually is rather than at the image's centre.
       const hotX = (sheet?.hotX ?? 0) * CURSOR_SIZE;
       const hotY = (sheet?.hotY ?? 0) * CURSOR_SIZE;
-      dot.style.transform = `translate3d(${dotX - hotX}px, ${dotY - hotY}px, 0)`;
+      // The press squash pivots on the hotspot too. Around the default
+      // centre it would walk the tip across the artwork as it shrank.
+      dot.style.transformOrigin = `${hotX}px ${hotY}px`;
+      // Unconditional, as it was in CSS: an instant squash on press is an
+      // affordance rather than decorative motion.
+      const squash = pressed ? " scale(0.86)" : "";
+      dot.style.transform =
+        `translate3d(${dotX - hotX}px, ${dotY - hotY}px, 0)${squash}`;
 
       // The ring still centres on itself, because it resizes to trace things.
       ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
-      ripple.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+
+      // The ripple: 500ms of expo-out, scaled and faded from here so the
+      // scale stays inside the same transform as the position.
+      const rippleAge = now - rippleStart;
+      if (rippleAge >= 0 && rippleAge <= RIPPLE_MS && !reduced.matches) {
+        const t = rippleAge / RIPPLE_MS;
+        const eased = 1 - Math.pow(2, -10 * t);
+        ripple.style.opacity = `${0.75 * (1 - eased)}`;
+        ripple.style.transform =
+          `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)` +
+          ` scale(${0.4 + eased * 3})`;
+      } else if (ripple.style.opacity !== "0") {
+        ripple.style.opacity = "0";
+      }
     };
 
     // Load the sheet manifest, then warm every image so the first hover does
@@ -1173,9 +1195,6 @@ export default function App() {
       window.removeEventListener("mouseup", onUp);
       document.removeEventListener("mouseleave", onLeave);
       document.removeEventListener("mouseenter", onEnter);
-      if (rippleTimeoutRef.current) {
-        window.clearTimeout(rippleTimeoutRef.current);
-      }
       cancelAnimationFrame(cursorRafRef.current);
     };
   }, []);
