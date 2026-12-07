@@ -147,6 +147,19 @@ export function useMixtape() {
     void audio.play().catch(() => undefined);
   }, [buildGraph, sourceFor, track]);
 
+  /** Start the mixtape if it is not already running. Safe to call more
+   *  than once, and it must be called from inside a user gesture - the
+   *  graph needs one, and so does autoplay. Entering the story counts. */
+  const start = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || !audio.paused) return;
+
+    buildGraph();
+    void ctxRef.current?.resume();
+    if (!audio.src) audio.src = sourceFor(track);
+    void audio.play().catch(() => undefined);
+  }, [buildGraph, sourceFor, track]);
+
   /** Picking a side from the tracklist is the one navigation that does
    *  change the music, because the listener asked for it. */
   const selectTrack = useCallback(
@@ -175,6 +188,24 @@ export function useMixtape() {
     audio.currentTime = ratio * audio.duration;
   }, []);
 
+  /** Back to the top of the current side, without stopping it. */
+  const restart = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    setProgress(0);
+  }, []);
+
+  /** Jump by a number of seconds, clamped to the track. */
+  const nudge = useCallback((seconds: number) => {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration) return;
+    audio.currentTime = Math.min(
+      audio.duration,
+      Math.max(0, audio.currentTime + seconds),
+    );
+  }, []);
+
   return {
     track,
     trackIndex,
@@ -182,7 +213,10 @@ export function useMixtape() {
     progress,
     duration,
     toggle,
+    start,
     seek,
+    restart,
+    nudge,
     selectTrack,
   };
 }

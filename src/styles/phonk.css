@@ -196,31 +196,30 @@
   color: rgba(207, 232, 255, 0.8);
 }
 
-/* ── Mixtape deck ─────────────────────────────────────────────── */
+/* ── Mixtape deck: a CD sleeve with the disc riding out of it ─────
+   Modelled on the "CD envelope player" shape - sleeve, disc that slides
+   out and spins while playing, and a separate minimal playback card
+   under it. Everything is drawn in CSS, so the deck ships no artwork.
+
+   The deck cannot be frosted glass: backdrop-filter needs to sample what
+   is behind it, and .page-shell sets isolation: isolate, which makes it a
+   backdrop root and leaves the filter nothing to read. It carries its own
+   copy of the backdrop instead - the story loop's poster frame, attached
+   to the viewport rather than to the element, so it lines up with the real
+   backdrop and stays lined up while the page scrolls. It has to stay
+   opaque: body copy scrolls underneath it. */
 
 .deck {
   position: fixed;
   top: 1.1rem;
   right: 1.1rem;
   z-index: 40;
-  width: 232px;
-  padding: 0.9rem;
-  border: 1px solid rgba(94, 242, 255, 0.22);
-  border-radius: 1rem;
-  /* The deck used to be a near-opaque slab punched into the backdrop. It
-     cannot be frosted instead: backdrop-filter needs to sample what is
-     behind it, and .page-shell sets isolation: isolate, which makes it a
-     backdrop root and leaves the filter nothing to read. Simply dropping
-     the alpha is worse than the slab, because body copy scrolls under the
-     deck and would read straight through it.
-
-     So it carries its own copy of the backdrop instead: the story loop's
-     poster frame, attached to the viewport rather than to the element, so
-     it lines up with the real backdrop behind it and stays lined up while
-     the page scrolls. The tint on top is opaque enough to hold the track
-     list, and nothing from the page can leak through. */
+  width: 248px;
+  padding: 0.85rem;
+  border: 1px solid rgba(94, 242, 255, 0.2);
+  border-radius: 1.1rem;
   background:
-    linear-gradient(165deg, rgba(10, 10, 24, 0.62), rgba(4, 4, 12, 0.72)),
+    linear-gradient(165deg, rgba(10, 10, 24, 0.68), rgba(4, 4, 12, 0.78)),
     url("/video/story-loop.webp") center center / cover fixed,
     linear-gradient(165deg, #0a0a18, #04040c);
   box-shadow:
@@ -232,35 +231,102 @@
    outright, which would leave the poster misaligned with the backdrop. On
    those screens it is scrolled with the element instead: the crop no longer
    lines up, but at this size the deck reads as a lit skyline either way,
-   and it is still fully opaque, which is what matters here - the deck sits
-   directly over body copy on a narrow screen. */
+   and it is still fully opaque, which is what matters here. */
 @media (max-width: 860px), (hover: none) {
   .deck {
     background:
-      linear-gradient(165deg, rgba(10, 10, 24, 0.72), rgba(4, 4, 12, 0.8)),
+      linear-gradient(165deg, rgba(10, 10, 24, 0.76), rgba(4, 4, 12, 0.84)),
       url("/video/story-loop.webp") center center / cover,
       linear-gradient(165deg, #0a0a18, #04040c);
   }
 }
 
-.deck-disc-area {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  margin-bottom: 0.75rem;
+/* --- Sleeve and disc --------------------------------------------- */
+
+.deck-sleeve-area {
+  position: relative;
+  height: 72px;
+  margin-bottom: 0.7rem;
 }
 
+/* Behind the sleeve, and nudged left so it reads as tucked inside when
+   the music is stopped. */
+/* 42% rather than 34%: the sleeve is narrowed to open a gap on its right,
+   so the disc clears it when it slides out. Pushing the disc further right
+   instead would have run it past the deck's own padding. */
+.deck-sleeve {
+  position: absolute;
+  inset: 0 42% 0 0;
+  z-index: 2;
+  border-radius: 0.5rem;
+  background: linear-gradient(150deg, rgba(126, 132, 158, 0.9), rgba(74, 78, 100, 0.92));
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+/* The envelope's V flap, cut into the right edge and pointing back into
+   the sleeve, as on the reference player. */
+.deck-sleeve-flap {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 46%;
+  background: linear-gradient(150deg, rgba(96, 102, 126, 0.95), rgba(58, 62, 82, 0.95));
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.deck-sleeve-line {
+  position: absolute;
+  left: 11%;
+  bottom: 22%;
+  width: 46%;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.deck-sleeve-no {
+  position: absolute;
+  left: 11%;
+  top: 18%;
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Position and slide only. Tucked behind the sleeve at rest, out to the
+   right while the music plays. The spin is NOT here: an animation on
+   `transform` replaces the property outright, which would drop the -50%
+   centring and let the disc sag as soon as it started playing. */
 .deck-disc {
-  position: relative;
-  width: 62px;
-  height: 62px;
-  flex: none;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, #10101f, #1d1d33, #0c0c18, #23233d, #10101f);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 72px;
+  height: 72px;
+  z-index: 1;
+  transform: translate(-34px, -50%);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .deck.is-playing .deck-disc {
+  transform: translate(0, -50%);
+}
+
+/* Rotation only, on its own element, so the two never share a property. */
+.deck-disc-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #10101f, #1d1d33, #0c0c18, #23233d, #10101f);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.deck.is-playing .deck-disc-face {
   animation: deck-spin 3.6s linear infinite;
 }
 
@@ -290,81 +356,183 @@
 
 .deck-disc-hub {
   position: absolute;
-  inset: 38%;
+  inset: 36%;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--bg);
-  box-shadow: 0 0 0 1px rgba(94, 242, 255, 0.4);
+  background: linear-gradient(145deg, rgba(190, 236, 255, 0.9), rgba(120, 190, 215, 0.8));
+  box-shadow: 0 0 0 1px rgba(94, 242, 255, 0.45);
 }
 
-.deck-disc-no {
+.deck-disc-hole {
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: #05050d;
+}
+
+/* --- Playback card ------------------------------------------------ */
+
+.deck-card {
+  padding: 0.6rem 0.65rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.7rem;
+  background: rgba(6, 6, 14, 0.72);
+}
+
+.deck-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.deck-card-label {
   font-family: var(--mono);
-  font-size: 0.55rem;
+  font-size: 0.52rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-label);
+}
+
+/* The little meter beside "Listening now". */
+.deck-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 8px;
+}
+
+.deck-eq i {
+  width: 2px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--cyan);
+}
+
+.deck.is-playing .deck-eq i {
+  animation: deck-eq 620ms ease-in-out infinite alternate;
+}
+
+.deck-eq i:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.deck-eq i:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.deck-card-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.deck-meta {
+  display: grid;
+  min-width: 0;
+}
+
+.deck-title {
+  font-family: var(--display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.95);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-artist {
+  font-size: 0.6rem;
+  color: var(--text-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+}
+
+.deck-ctl {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.deck-ctl:hover {
   color: var(--cyan);
+  background: rgba(94, 242, 255, 0.1);
 }
 
 .deck-play {
-  width: 38px;
-  height: 38px;
-  flex: none;
   display: grid;
   place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  flex: none;
+  border: 0;
   border-radius: 50%;
-  border: 1px solid rgba(94, 242, 255, 0.4);
-  background: rgba(94, 242, 255, 0.08);
-  color: var(--cyan);
-  transition: background 200ms ease, transform 200ms ease;
+  background: rgba(240, 248, 255, 0.95);
+  color: #05050d;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 180ms ease, background 180ms ease;
 }
 
 .deck-play:hover {
-  background: rgba(94, 242, 255, 0.2);
   transform: scale(1.06);
+  background: var(--cyan);
 }
 
-.deck-now {
-  display: grid;
-  gap: 0.1rem;
-  margin-bottom: 0.6rem;
-}
+/* --- Progress ------------------------------------------------------ */
 
-.deck-now-label {
-  font-family: var(--mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--magenta);
-}
-
-.deck-now-title {
-  font-family: var(--display);
-  font-size: 1.15rem;
-  letter-spacing: 0.04em;
-  color: var(--chrome);
-}
-
-.deck-now-artist {
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  color: var(--text-label);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* The visible track is 3px, which is far too thin to grab. The padding
+   makes the hit area 17px tall while background-clip keeps the paint on
+   the 3px content box. touch-action stops a drag turning into a scroll. */
 .deck-bar {
+  position: relative;
   height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
+  margin-top: 0.3rem;
+  padding: 7px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  background-clip: content-box;
+  touch-action: none;
+  cursor: pointer;
 }
 
 .deck-bar-fill {
   display: block;
   height: 100%;
-  width: 100%;
-  transform-origin: left center;
+  border-radius: 999px;
   background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  transform-origin: left center;
+}
+
+.deck-bar-thumb {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .deck-time {
@@ -477,9 +645,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deck.is-playing .deck-disc,
+  .deck.is-playing .deck-disc-face,
+  .deck.is-playing .deck-eq i,
   .deck.is-playing .deck-track.is-current .deck-track-eq i {
     animation: none;
+  }
+
+  /* The disc still comes out of the sleeve, it just does not travel. */
+  .deck-disc {
+    transition: none;
   }
 
   .page-shell::after {
