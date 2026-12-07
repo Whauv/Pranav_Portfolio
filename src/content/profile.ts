@@ -13,7 +13,7 @@ export const ROLES: Role[] = [
     org: "XTRIUM",
     title: "Data Engineering Associate",
     kind: "Contract",
-    period: "Jul 2026 — Present",
+    period: "Jul 2026 - Present",
     place: "Austin, TX · Remote",
     points: [
       "End-to-end pipelines that ingest and normalize materials science data from supplier datasheets, research papers, and regulatory databases.",
@@ -27,7 +27,7 @@ export const ROLES: Role[] = [
     org: "Goodie Bag",
     title: "Data Science Intern",
     kind: "Internship",
-    period: "Aug 2025 — Dec 2025",
+    period: "Aug 2025 - Dec 2025",
     place: "Boulder, CO · Remote",
     points: [
       "XGBoost and logistic regression over 50,000+ user sessions, contributing to a 28% lift in conversion rate.",
@@ -39,7 +39,7 @@ export const ROLES: Role[] = [
     org: "University of Colorado Boulder",
     title: "Research Assistant",
     kind: "Part-time",
-    period: "Feb 2025 — Aug 2025",
+    period: "Feb 2025 - Aug 2025",
     place: "Boulder, CO · Hybrid",
     points: [
       "Cut training cycle time by 30% and improved F1 by 15% through iterative evaluation and workflow changes.",
@@ -52,7 +52,7 @@ export const ROLES: Role[] = [
     org: "Rotaract Club of Thane East",
     title: "Entrepreneurship Development Director",
     kind: "Full-time",
-    period: "Jul 2023 — May 2024",
+    period: "Jul 2023 - May 2024",
     place: "Thane, Maharashtra, India",
     points: [
       "Mentored 100+ students across Stockwise, Boostbiz and Startup Conclave in the 2023–24 term.",
@@ -65,7 +65,7 @@ export const ROLES: Role[] = [
     org: "AICTE · AWS Academy",
     title: "Data Analytics Virtual Intern",
     kind: "Internship",
-    period: "Dec 2022 — Feb 2023",
+    period: "Dec 2022 - Feb 2023",
     place: "Remote",
     points: [
       "Python and SQL ETL over 100,000+ records, improving data accuracy by 65% through validation rules.",
@@ -77,7 +77,7 @@ export const ROLES: Role[] = [
     org: "AICTE · AWS Academy",
     title: "AI/ML Virtual Intern",
     kind: "Internship",
-    period: "Jul 2022 — Sep 2022",
+    period: "Jul 2022 - Sep 2022",
     place: "Remote",
     points: [
       "TF-IDF and SVM text classification over 500,000+ documents, serving inference to 10,000+ users.",
@@ -89,7 +89,7 @@ export const ROLES: Role[] = [
     org: "AICTE · Palo Alto Networks",
     title: "Cyber Security Virtual Intern",
     kind: "Internship",
-    period: "Mar 2022 — May 2022",
+    period: "Mar 2022 - May 2022",
     place: "Remote",
     points: [
       "Risk-mitigation protocols across 5 enterprise systems, reducing known vulnerabilities by 75%.",
@@ -119,7 +119,7 @@ export const PROJECTS: Project[] = [
     type: "Agentic commerce with guardrails",
     result:
       "Deployed and clickable. The model proposes a bundle, a deterministic engine vetoes it, and PayPal is only ever charged for the exact plan version the user approved.",
-    copy: "First-time podcasters buy $500 of gear that does not work together — two mics, one interface input, no second headphone jack. BundleGraph turns plain English into a compatibility-checked build and refuses to call anything unknown compatible.",
+    copy: "First-time podcasters buy $500 of gear that does not work together - two mics, one interface input, no second headphone jack. BundleGraph turns plain English into a compatibility-checked build and refuses to call anything unknown compatible.",
     stack: ["FastAPI", "React", "PostgreSQL", "Groq", "PayPal"],
     live: "https://bundlegraph.onrender.com",
     flagship: true,
@@ -149,7 +149,7 @@ export const PROJECTS: Project[] = [
     repo: "",
     type: "RAG research assistant",
     result:
-      "First place in the HackCU 2026 MongoDB track — a RAG app answering with source citations at under 200 ms retrieval, built in 24 hours.",
+      "First place in the HackCU 2026 MongoDB track - a RAG app answering with source citations at under 200 ms retrieval, built in 24 hours.",
     copy: "Ingests documents, retrieves the passages that actually answer the question, and cites where each claim came from.",
     stack: ["FastAPI", "Next.js", "Gemini Embeddings", "MongoDB Atlas"],
   },
@@ -168,7 +168,7 @@ export const PROJECTS: Project[] = [
     type: "Graph-native product intelligence",
     result:
       "A Neo4j graph of materials, suppliers and compliance evidence where any claim on a finished pack traces back to the datasheet that justified it.",
-    copy: "Packaging decisions are a graph problem pretending to be a spreadsheet problem. This treats them as one — scenario planning, supplier risk, and evidence you can follow backwards.",
+    copy: "Packaging decisions are a graph problem pretending to be a spreadsheet problem. This treats them as one - scenario planning, supplier risk, and evidence you can follow backwards.",
     stack: ["Neo4j", "Python", "Knowledge Graphs"],
   },
   {
@@ -177,7 +177,7 @@ export const PROJECTS: Project[] = [
     type: "Fixed-income analytics",
     result:
       "Nelson–Siegel and bootstrapped yield curves fitted to real Treasury data, served from FastAPI endpoints that respond in under 100 ms.",
-    copy: "Bond pricing, curve construction, duration, convexity, DV01 and key-rate risk — the building blocks, written to be inspected and tested rather than trusted.",
+    copy: "Bond pricing, curve construction, duration, convexity, DV01 and key-rate risk - the building blocks, written to be inspected and tested rather than trusted.",
     stack: ["Python", "NumPy", "Pandas", "FastAPI", "Plotly"],
   },
   {
@@ -185,7 +185,7 @@ export const PROJECTS: Project[] = [
     repo: "Auralize",
     type: "Listening behaviour analytics",
     result:
-      "Live at auralizee.vercel.app — pulls listening history from YouTube Music, Apple Music and Last.fm into one analytics surface.",
+      "Live at auralizee.vercel.app - pulls listening history from YouTube Music, Apple Music and Last.fm into one analytics surface.",
     copy: "The closest project to how this site works: take a stream of music and turn it into something you can read.",
     stack: ["FastAPI", "React", "TypeScript"],
     live: "https://auralizee.vercel.app/",

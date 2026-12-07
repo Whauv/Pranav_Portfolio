@@ -744,16 +744,12 @@ img {
   -webkit-backdrop-filter: blur(18px) saturate(1.05);
 }
 
-/* Without the blur the translucency is a liability, not an effect: the
-   page would read straight through the tiles. Pay for it with opacity
-   instead wherever backdrop-filter is unavailable. */
+/* Without the blur the panel's own translucency is a liability rather than
+   an effect: the page would read sharply between the tiles. Pay for it
+   with opacity instead wherever backdrop-filter is unavailable. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .portfolio-nav-panel {
     background: rgba(2, 2, 4, 0.9);
-  }
-
-  .menu-gallery-card {
-    background: rgba(9, 7, 18, 0.88);
   }
 }
 
@@ -946,6 +942,13 @@ img {
   max-height: none;
 }
 
+/* Inline boxes ignore transforms, so the lean needs a block box to act on.
+   It stays inline-block rather than block so the lean pivots around the
+   word itself and not the full column width. */
+.portfolio-nav-title-lean {
+  display: inline-block;
+}
+
 .portfolio-nav-core .portfolio-nav-title {
   font-size: clamp(1.85rem, 3.25vw, 2.75rem);
   line-height: 0.96;
@@ -1098,12 +1101,11 @@ img {
   padding: 0;
   border: 1px solid rgba(245, 200, 66, 0.16);
   border-radius: 2rem;
-  /* Tinted, not filled, so the backdrop reads through the tile. There is
-     deliberately no backdrop-filter here: the gallery sits in a 3D
-     rendering context (.menu-gallery-track sets perspective and the cards
-     preserve-3d), and a filter on an element inside one is dropped. The
-     blur is taken on .portfolio-nav-panel instead, which is flat. */
-  background: rgba(9, 7, 18, 0.3);
+  /* Opaque, and the backdrop comes in as artwork on .menu-gallery-card-bg
+     rather than by being see-through. The carousel parks its far card
+     directly behind the front one, so a translucent tile shows that card's
+     outline and title inside itself. */
+  background: #07060f;
   overflow: hidden;
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
@@ -2386,7 +2388,12 @@ ol {
     transform 950ms ease;
 }
 
+/* Chapter swaps fade through this wrapper. The markup is replaced and the
+   scroll is reset while it is at zero opacity, so neither is ever seen. */
 .story-shell {
+  transition:
+    opacity 240ms ease,
+    transform 240ms ease;
   min-height: 100vh;
   position: relative;
   width: 100%;
@@ -2449,6 +2456,18 @@ ol {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
+}
+
+.page-shell.is-swapping .story-shell {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-shell {
+    transition: none;
+  }
 }
 
 .page-nav {
@@ -2538,12 +2557,33 @@ ol {
   opacity: 0.34;
 }
 
+/* The ring the words sit on. Its alpha has to survive the wrapper's own
+   0.34 opacity, which the old white 0.05 did not: the two multiplied out
+   to roughly 1.7%, so the circle never rendered and the names read as six
+   words scattered over the backdrop. At 0.42 cyan it lands near 0.14,
+   about as strong as the type it carries. */
 .section-halo::before {
   content: "";
   position: absolute;
   inset: 2rem;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(94, 242, 255, 0.42);
+}
+
+/* A soft bloom either side of the ring, so it reads as a halo rather than
+   a drawn circle. Deliberately faint - it peaks near 3% once the wrapper
+   opacity is applied. */
+.section-halo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    transparent 52%,
+    rgba(94, 242, 255, 0.1) 68%,
+    transparent 82%
+  );
 }
 
 .section-halo-word {
@@ -2709,7 +2749,7 @@ ol {
 }
 
 .status-list span::before {
-  content: "— ";
+  content: "- ";
 }
 
 .inline-actions {
@@ -2785,14 +2825,24 @@ ol {
   margin-top: 1.7rem;
 }
 
+/* A query container, so the metric below can size itself against its own
+   column rather than the viewport. */
 .proof-item {
+  container-type: inline-size;
   padding-top: var(--stagger, 0);
   transition: transform 240ms ease, opacity 240ms ease;
 }
 
+/* The second term keeps a long metric inside its column: at this display
+   face a glyph runs about 0.4em wide, so dividing the column by the
+   character count and scaling by 2.5 lands just under the available
+   width. Short metrics never reach it and stay at the full 96px. */
 .proof-metric {
   font-family: var(--display);
-  font-size: clamp(56px, 8vw, 96px);
+  font-size: min(
+    clamp(56px, 8vw, 96px),
+    calc(100cqw / var(--metric-chars, 4) * 2.4)
+  );
   line-height: 0.78;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -2800,8 +2850,11 @@ ol {
   transition: transform 240ms ease, color 240ms ease;
 }
 
+/* `translate`, not `transform`: the pointer-follow lean writes `transform`
+   inline, and an inline value would win outright and drop this lift. The
+   individual property composes with it instead. */
 .proof-item:hover .proof-metric {
-  transform: translateY(-2px);
+  translate: 0 -2px;
 }
 
 .proof-caption-rule {

@@ -32,7 +32,19 @@ const timeline = [
   },
 ];
 
-const proofPoints = [
+/** A headline figure on the Signals grid. `value` is the number the
+ *  count-up rolls to; an entry without one is a word, not a number, and
+ *  is simply rendered as written. */
+interface ProofPoint {
+  metric: string;
+  value?: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  caption: string;
+}
+
+const proofPoints: ProofPoint[] = [
   {
     metric: "3.6 GPA",
     value: 3.6,
@@ -41,16 +53,16 @@ const proofPoints = [
     caption: "Master's performance at the University of Colorado Boulder",
   },
   {
-    metric: "AIR 483",
-    value: 483,
-    prefix: "AIR ",
-    caption: "GATE CS 2026 result highlighted in recent LinkedIn activity",
+    metric: "9.43/10",
+    value: 9.43,
+    decimals: 2,
+    suffix: "/10",
+    caption: "Undergraduate GPA across the 2020 - 2024 engineering degree",
   },
   {
-    metric: "AIR 2323",
-    value: 2323,
-    prefix: "AIR ",
-    caption: "GATE DA 2026 result as part of the same milestone",
+    // No count-up on this one: there is no number to roll to.
+    metric: "HACKCU",
+    caption: "Most recent hackathon win - the MongoDB track",
   },
   {
     metric: "2022",
@@ -260,8 +272,14 @@ interface CursorSheet {
 
 /** Rendered size of the pointer, in CSS pixels. */
 const CURSOR_SIZE = 44;
+/** How far the pointer-follow lean on display text goes, in degrees. */
+const TILT_MAX_DEG = 7;
+/** Distance from an element's centre at which that lean reaches nothing. */
+const TILT_FALLOFF_PX = 520;
 /** How long the click ripple takes to open out and fade. */
 const RIPPLE_MS = 500;
+/** Fade-out before a chapter swap. Matches .story-shell's transition. */
+const PAGE_SWAP_MS = 240;
 
 const CURSOR_FOR = {
   default: "normal-select",
@@ -699,12 +717,14 @@ function PortfolioMenuGallery({
               className="menu-gallery-card-bg"
               style={
                 {
-                  // Drawn from the item's own hue rather than an image, so
-                  // the tiles carry no asset and no licence either. Every
-                  // stop keeps some alpha: the tile is a tint over the
-                  // backdrop, not a lid on it, so the city still moves
-                  // behind the card.
-                  "--menu-gallery-artwork": `radial-gradient(circle at 30% 20%, hsl(${item.hue} 85% 62% / 0.42), transparent 58%), linear-gradient(145deg, hsl(${item.hue} 70% 20% / 0.52), hsl(240 40% 4% / 0.46) 78%)`,
+                  // The backdrop's own poster frame, tinted with the item's
+                  // hue and cropped to a different part of the skyline per
+                  // item (see `position`), so the tiles carry the same city
+                  // as the screen behind them without being see-through.
+                  // They cannot be see-through: the carousel parks its far
+                  // card directly behind the front one, so any transparency
+                  // shows that card's outline and title inside this one.
+                  "--menu-gallery-artwork": `radial-gradient(circle at 30% 20%, hsl(${item.hue} 85% 62% / 0.34), transparent 58%), linear-gradient(145deg, hsl(${item.hue} 72% 24% / 0.52), hsl(240 45% 4% / 0.74) 78%), url("/video/story-loop.webp")`,
                   "--menu-gallery-position": item.position,
                   "--menu-gallery-filter": "saturate(1.05) contrast(1.02) brightness(0.92)",
                 } as CSSProperties
@@ -739,6 +759,9 @@ export default function App() {
   const [orbitDone, setOrbitDone] = useState(false);
   const [bgOverride] = useState(backgroundOverride);
   const [revealReady, setRevealReady] = useState(false);
+  /** Set while a chapter is fading out, before the swap. */
+  const [pageSwapping, setPageSwapping] = useState(false);
+  const pageSwapRef = useRef<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFocusIndex, setMenuFocusIndex] = useState(0);
   const [menuSelectedIndex, setMenuSelectedIndex] = useState(0);
@@ -808,7 +831,7 @@ export default function App() {
     const nextItem = portfolioMenuItems[menuSelectedIndex];
     if (!nextItem) return;
 
-    setActivePage(nextItem.id as PageId);
+    navigateToPage(nextItem.id as PageId);
     closePortfolioMenu();
   };
 
@@ -1226,9 +1249,10 @@ export default function App() {
       setStoryActive(true);
       setActivePage("story");
       window.dispatchEvent(new CustomEvent("preloaderDone"));
-      window.setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 220);
+      // The chapter is still faded out here, so the reset is invisible.
+      // It used to be a smooth scroll 220ms later, which raced the
+      // chapter's own fade-in and read as the page sliding under itself.
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
 
     const runOrbitExit = () => {
@@ -1536,12 +1560,104 @@ export default function App() {
     };
   }, [activePage, storyActive, revealReady]);
 
+  // The same pointer-follow lean the menu cards have, applied to the big
+  // display text. Each element leans toward the pointer and settles flat
+  // again as the pointer moves away, so a group of them reads as one
+  // surface catching the light rather than as separate widgets.
+  //
+  // The perspective lives inside the transform rather than on a parent on
+  // purpose: a `perspective` property would make the ancestor a 3D
+  // rendering context, which silently drops backdrop-filter on anything
+  // inside it - the nav panel's frosting among them.
+  useEffect(() => {
+    if (!revealReady) return;
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(hover: none)").matches ||
+      window.innerWidth <= 600
+    ) {
+      return;
+    }
+
+    const nodes = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-tilt]"),
+    );
+    if (!nodes.length) return;
+
+    const state = nodes.map((el) => ({ el, rx: 0, ry: 0, cx: 0, cy: 0 }));
+    // Far enough away that everything starts, and ends, flat.
+    let pointerX = Number.NEGATIVE_INFINITY;
+    let pointerY = Number.NEGATIVE_INFINITY;
+    let raf = 0;
+
+    const onMove = (event: MouseEvent) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+    };
+    const onLeave = () => {
+      pointerX = Number.NEGATIVE_INFINITY;
+      pointerY = Number.NEGATIVE_INFINITY;
+    };
+
+    const tick = () => {
+      // Read every rect, then write every transform. Interleaving the two
+      // would force a layout flush per element instead of one per frame.
+      state.forEach((s) => {
+        const rect = s.el.getBoundingClientRect();
+        s.cx = rect.left + rect.width / 2;
+        s.cy = rect.top + rect.height / 2;
+      });
+
+      state.forEach((s) => {
+        const dx = pointerX - s.cx;
+        const dy = pointerY - s.cy;
+        const strength = Number.isFinite(dx)
+          ? Math.max(0, 1 - Math.hypot(dx, dy) / TILT_FALLOFF_PX)
+          : 0;
+        // Lean grows with offset and is damped by distance, so the peak of
+        // offset x damping sits at half the falloff and is a quarter of the
+        // gain. The 4 is what makes that peak TILT_MAX_DEG rather than a
+        // quarter of it.
+        const targetY = (dx / TILT_FALLOFF_PX) * TILT_MAX_DEG * 4 * strength;
+        const targetX = (-dy / TILT_FALLOFF_PX) * TILT_MAX_DEG * 4 * strength;
+
+        s.rx += ((Number.isFinite(targetX) ? targetX : 0) - s.rx) * 0.08;
+        s.ry += ((Number.isFinite(targetY) ? targetY : 0) - s.ry) * 0.08;
+        s.el.style.transform =
+          `perspective(900px) rotateX(${s.rx.toFixed(2)}deg)` +
+          ` rotateY(${s.ry.toFixed(2)}deg)`;
+      });
+
+      raf = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("mousemove", onMove, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
+    raf = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseleave", onLeave);
+      window.cancelAnimationFrame(raf);
+      state.forEach((s) => {
+        s.el.style.transform = "";
+      });
+    };
+  }, [activePage, storyActive, revealReady, menuOpen]);
+
   useEffect(() => {
     // Same reason: "auto" would animate, and landing on a new chapter
     // halfway through a smooth scroll looks like the click did nothing.
     window.scrollTo({ top: 0, behavior: "instant" });
     setAutoScrollEnabled(false);
   }, [activePage]);
+
+  useEffect(
+    () => () => {
+      if (pageSwapRef.current) window.clearTimeout(pageSwapRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!menuOpen) {
@@ -1684,6 +1800,11 @@ export default function App() {
       return;
     }
 
+    // The mixtape starts here rather than on a separate press. This click
+    // is the user gesture both the audio graph and autoplay need, so it
+    // has to happen in the handler itself, not later in an effect.
+    mixtape.start();
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setStoryActive(true);
       setActivePage("story");
@@ -1698,8 +1819,31 @@ export default function App() {
     orbitExitRef.current?.();
   };
 
+  /** Chapter changes used to be a hard cut: the markup swapped and the
+   *  scroll jumped to the top in the same frame, which reads as a glitch
+   *  rather than a transition. The outgoing chapter is faded down first and
+   *  the new one mounts behind that fade, so the jump is never seen. */
+  const navigateToPage = (page: PageId) => {
+    if (page === activePage || pageSwapRef.current) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setActivePage(page);
+      return;
+    }
+
+    setPageSwapping(true);
+    pageSwapRef.current = window.setTimeout(() => {
+      pageSwapRef.current = null;
+      // The effect on activePage resets the scroll; this only has to put
+      // the new chapter on screen and let it come back up. The extra frame
+      // gives the browser something to transition from.
+      setActivePage(page);
+      requestAnimationFrame(() => setPageSwapping(false));
+    }, PAGE_SWAP_MS);
+  };
+
   const goToPage = (page: PageId) => {
-    setActivePage(page);
+    navigateToPage(page);
   };
 
   const previousPage = pageIndex > 0 ? pages[pageIndex - 1] : null;
@@ -1707,7 +1851,7 @@ export default function App() {
 
   return (
     <div
-      className={`page-shell${storyActive ? " story-active" : ""}${revealReady ? " reveal-ready" : ""}${cursorReady ? " cursor-ready" : ""}`}
+      className={`page-shell${storyActive ? " story-active" : ""}${revealReady ? " reveal-ready" : ""}${cursorReady ? " cursor-ready" : ""}${pageSwapping ? " is-swapping" : ""}`}
     >
       <div ref={cursorWrapRef} className="dir-cursor-wrap" aria-hidden="true">
         <div ref={cursorRingRef} className="dir-cursor-ring" />
@@ -1762,7 +1906,7 @@ export default function App() {
             </div>
           </div>
           <div className="orbit-text">
-            <p className="orbit-label">Side A — cueing up</p>
+            <p className="orbit-label">Side A - cueing up</p>
             <div className="orbit-progress">
               <div className="orbit-progress-fill" />
             </div>
@@ -1832,7 +1976,14 @@ export default function App() {
                       <div className="menu-gallery-info-rule" aria-hidden="true" />
                       <p className="portfolio-nav-label">Current selection</p>
                       <span className="menu-gallery-info-tag">[ {menuActiveItem.tag} ]</span>
-                      <h2 className="portfolio-nav-title">{menuActiveItem.title}</h2>
+                      <h2 className="portfolio-nav-title">
+                        {/* The lean goes on this span, not the heading:
+                            GSAP animates the heading's own transform as
+                            part of the menu's entrance stagger. */}
+                        <span className="portfolio-nav-title-lean" data-tilt>
+                          {menuActiveItem.title}
+                        </span>
+                      </h2>
                       <p className="portfolio-nav-subtitle">{menuActiveItem.subtitle}</p>
                       <p className="menu-gallery-info-desc">{menuActiveItem.description}</p>
                       <div className="menu-gallery-counter">
@@ -1874,9 +2025,11 @@ export default function App() {
           duration={mixtape.duration}
           onToggle={mixtape.toggle}
           onSeek={mixtape.seek}
+          onRestart={mixtape.restart}
+          onNudge={mixtape.nudge}
           activePage={activePage}
           onSelect={(id) => {
-            setActivePage(id);
+            navigateToPage(id);
             mixtape.selectTrack(id);
           }}
         />
@@ -1884,7 +2037,7 @@ export default function App() {
 
       <header className="landing-stage">
         <div className="landing-copy" data-reveal>
-          <p className="landing-eyebrow">Data &amp; AI Engineer — Los Angeles, CA</p>
+          <p className="landing-eyebrow">Data &amp; AI Engineer - Los Angeles, CA</p>
           <ParticleText
             text={"Pranav\nChopdekar"}
             fontSize={84}
@@ -1897,7 +2050,7 @@ export default function App() {
             className="hero-particle-text"
           />
           <p className="landing-role">
-            I build data and AI systems that survive production — knowledge
+            I build data and AI systems that survive production - knowledge
             graphs, retrieval pipelines, and the models behind them.
           </p>
           <p className="landing-meta">
@@ -2094,11 +2247,15 @@ export default function App() {
                         key={point.metric}
                         data-reveal="scale-pop"
                         data-reveal-delay={index * 110}
-                        style={{ ["--stagger" as string]: `${index % 2 === 0 ? 0 : 2.5}rem` }}
+                        style={{
+                          ["--stagger" as string]: `${index % 2 === 0 ? 0 : 2.5}rem`,
+                          ["--metric-chars" as string]: point.metric.length,
+                        }}
                       >
                         <div
                           className="proof-metric"
-                          data-count
+                          data-tilt
+                          data-count={point.value !== undefined ? "" : undefined}
                           data-target={point.value}
                           data-decimals={point.decimals ?? 0}
                           data-prefix={point.prefix ?? ""}
