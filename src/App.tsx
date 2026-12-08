@@ -7,7 +7,7 @@ import { ProjectGrid } from "./components/ProjectGrid";
 import { ParticleText } from "./components/ParticleText";
 import { VisitCounter } from "./components/VisitCounter";
 import { MixtapeDeck } from "./components/MixtapeDeck";
-import { ROLES } from "./content/profile";
+import { ROLES, SKILL_GROUPS, usageFor } from "./content/profile";
 import { TRACKS, type PageId } from "./content/tracks";
 import { useMixtape } from "./lib/useMixtape";
 
@@ -753,6 +753,10 @@ export default function App() {
   const [viewportHeight, setViewportHeight] = useState(1);
   const [storyActive, setStoryActive] = useState(false);
   const [autoScrollEnabled, setAutoScrollEnabled] = useState(false);
+  /** Set when the guided tour moves itself to the next chapter, so the
+   *  reset on activePage can tell that apart from the reader navigating
+   *  away - which should still stop the tour. */
+  const tourAdvancedRef = useRef(false);
   const [activePage, setActivePage] = useState<PageId>("story");
   const [isLoaded, setIsLoaded] = useState(false);
   const [orbitLoading, setOrbitLoading] = useState(false);
@@ -1385,6 +1389,22 @@ export default function App() {
     // gained a pixel every few seconds instead of scrolling.
     let target = window.scrollY;
 
+    // The button sits at the very bottom of a chapter, so by the time it is
+    // on screen the page is already scrolled to the end and the tour has no
+    // room left: it hit its stop condition on the first frame and switched
+    // itself straight back off. Pressing play from the end means "run it
+    // again", so rewind to the top and start there.
+    const headroom =
+      document.documentElement.scrollHeight - window.innerHeight - target;
+    if (headroom <= 4) {
+      target = 0;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    /** How long a chapter gets to lay itself out before an unscrollable
+     *  page is taken at face value. */
+    let settleDeadline = 0;
+
     const stopAutoScroll = (event: Event) => {
       // The pause button lives in .inline-actions and its own mousedown used
       // to switch the tour off a tick before the click switched it back on.
@@ -1398,9 +1418,28 @@ export default function App() {
       setAutoScrollEnabled(false);
     };
 
+    /** The chapter the tour has asked for but not yet landed on. */
+    let pendingNext: PageId | null = null;
+
     const step = (time: number) => {
       if (!lastTime) {
         lastTime = time;
+        settleDeadline = time + 600;
+      }
+
+      // Waiting on a chapter swap the tour asked for: hold at the top and
+      // keep asking until one lands, rather than scrolling the chapter on
+      // its way out. navigateToPage is a no-op while a swap is pending, so
+      // retrying is free and covers a first call that came too early. The
+      // loop has to stay alive through this - it only re-arms on an
+      // activePage change, so bailing out would strand the tour switched
+      // on but not running.
+      if (pendingNext) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        tourAdvancedRef.current = true;
+        navigateToPage(pendingNext);
+        animationFrame = window.requestAnimationFrame(step);
+        return;
       }
 
       // A tab that was backgrounded returns one enormous delta; without the
@@ -1410,6 +1449,16 @@ export default function App() {
 
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
+
+      // A chapter that has only just swapped in may not be laid out yet,
+      // which reads the same as having nothing to scroll. Give it a moment
+      // before believing that, or the tour skips straight back out of a
+      // chapter it has only just entered.
+      if (maxScroll <= 0 && time < settleDeadline) {
+        animationFrame = window.requestAnimationFrame(step);
+        return;
+      }
+
       target = Math.min(target + delta * AUTO_SCROLL_PX_PER_MS, maxScroll);
 
       // "instant", not "auto". ScrollBehavior "auto" defers to the CSS
@@ -1418,8 +1467,14 @@ export default function App() {
       window.scrollTo({ top: target, behavior: "instant" });
 
       if (target >= maxScroll) {
-        setAutoScrollEnabled(false);
-        return;
+        // Carry the tour into the next chapter rather than ending at the
+        // foot of this one.
+        const next = pages[pages.findIndex((p) => p.id === activePage) + 1];
+        if (!next) {
+          setAutoScrollEnabled(false);
+          return;
+        }
+        pendingNext = next.id as PageId;
       }
 
       animationFrame = window.requestAnimationFrame(step);
@@ -1444,7 +1499,7 @@ export default function App() {
         window.removeEventListener(eventName, stopAutoScroll);
       });
     };
-  }, [storyActive, autoScrollEnabled]);
+  }, [storyActive, autoScrollEnabled, activePage]);
 
   useEffect(() => {
     const TARGET_SPEED = 0.45;
@@ -1649,6 +1704,14 @@ export default function App() {
     // Same reason: "auto" would animate, and landing on a new chapter
     // halfway through a smooth scroll looks like the click did nothing.
     window.scrollTo({ top: 0, behavior: "instant" });
+
+    // Changing chapter stops the tour, so that jumping somewhere by hand
+    // does not leave the page creeping. The one exception is the tour
+    // moving itself on, which is the whole point of a guided tour.
+    if (tourAdvancedRef.current) {
+      tourAdvancedRef.current = false;
+      return;
+    }
     setAutoScrollEnabled(false);
   }, [activePage]);
 
@@ -2289,6 +2352,51 @@ export default function App() {
                   style={{ height: "1px", background: "var(--line-strong)", marginBottom: "0" }}
                 />
                 <ProjectGrid />
+              </section>
+            ) : null}
+
+            {activePage === "projects" ? (
+              <section className="skills-section">
+                <div className="section-rule" aria-hidden="true" />
+                <p className="eyebrow">Toolkit</p>
+                <h2>Everything above was built with some of this.</h2>
+                <div className="skills-grid">
+                  {SKILL_GROUPS.map((group, index) => (
+                    <article
+                      className="skill-group"
+                      key={group.title}
+                      data-reveal="scale-pop"
+                      data-reveal-delay={index * 90}
+                    >
+                      <h3 className="skill-group-title">{group.title}</h3>
+                      <p className="skill-group-blurb">{group.blurb}</p>
+                      <ul className="skill-list">
+                        {group.skills.map((skill) => {
+                          const uses = usageFor(skill);
+                          return (
+                            <li className="skill-chip" key={skill}>
+                              <span className="skill-chip-name">{skill}</span>
+                              {uses > 0 ? (
+                                <span
+                                  className="skill-chip-count"
+                                  title={`Used in ${uses} ${
+                                    uses === 1 ? "role or project" : "roles and projects"
+                                  } on this site`}
+                                >
+                                  {uses}
+                                </span>
+                              ) : null}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </article>
+                  ))}
+                </div>
+                <p className="skills-note">
+                  The number on a chip is how many roles and projects on this
+                  site actually use it.
+                </p>
               </section>
             ) : null}
 

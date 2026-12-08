@@ -2541,6 +2541,7 @@ ol {
 .timeline-section,
 .proof-section,
 .projects-section,
+.skills-section,
 .contact-scene {
   position: relative;
   padding: 1.1rem 0 0;
@@ -2675,6 +2676,7 @@ ol {
 .timeline-section h2,
 .proof-section h2,
 .projects-section h2,
+.skills-section h2,
 .contact-scene h2 {
   max-width: 14ch;
   font-family: var(--display);
@@ -2683,7 +2685,10 @@ ol {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   margin-bottom: 1rem;
-  overflow-wrap: anywhere;
+  /* `break-word`, not `anywhere`: a word is only broken when it genuinely
+     cannot fit, instead of KNOWLEDGE splitting across two lines whenever
+     the column is narrow. */
+  overflow-wrap: break-word;
 }
 
 .hero-title {
@@ -2867,6 +2872,97 @@ ol {
   letter-spacing: 0.18em;
   opacity: 0.55;
   color: var(--text-primary);
+}
+
+/* ── Skills ────────────────────────────────────────────────────────
+   Sits on the Projects chapter under the project grid: the toolkit the
+   work just above was built from. auto-fit means the column count comes
+   from the space available rather than from a breakpoint, so this needs
+   no media query of its own. */
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.7rem;
+}
+
+.skill-group {
+  padding: 1rem 1.05rem 1.15rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.85rem;
+  background: rgba(8, 6, 18, 0.52);
+  transition: border-color 240ms ease, background 240ms ease;
+}
+
+.skill-group:hover {
+  border-color: rgba(94, 242, 255, 0.26);
+  background: rgba(10, 8, 24, 0.66);
+}
+
+.skill-group-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.skill-group-blurb {
+  margin: 0.3rem 0 0.85rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  opacity: 0.55;
+}
+
+.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid rgba(94, 242, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(94, 242, 255, 0.06);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.skill-chip-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.22rem;
+  border-radius: 999px;
+  background: rgba(94, 242, 255, 0.18);
+  font-size: 9px;
+  letter-spacing: 0;
+  color: var(--cyan);
+}
+
+.skills-note {
+  margin-top: 1rem;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-label);
+  opacity: 0.55;
 }
 
 .projects-index {
@@ -3499,9 +3595,19 @@ ol {
     height: 19rem;
   }
 
-  .intro-grid,
+  /* This collapse used to be lost to a stray comma after .proof-grid: the
+     three selectors ran on into the .intro-main rule below, so the only
+     declarations they ever got were its padding and border resets and the
+     grids kept their desktop column counts all the way down to 320px.
+     That is what squeezed the intro copy into a one-word column. */
+  .intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .timeline-track,
-  .proof-grid,
+  .proof-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
   .intro-main {
     padding-right: 0;
@@ -4374,6 +4480,11 @@ ol {
 }
 
 @media (max-width: 768px) {
+  /* Same clearance for the fixed menu button at its full 3.6rem size. */
+  .layout {
+    padding-top: 5.4rem;
+  }
+
   .layout {
     padding: 1.25rem clamp(0.9rem, 4vw, 1.25rem) 4rem;
   }
@@ -4391,7 +4502,11 @@ ol {
   .proof-section h2,
   .projects-section h2,
   .contact-scene h2 {
-    max-width: 11ch;
+    /* No ch cap below this width. The cap exists to keep a short measure
+       on wide screens, but here the column is already narrow and the cap
+       came out thinner than the longest word, so KNOWLEDGE was split
+       across two lines. The column governs the measure instead. */
+    max-width: none;
     font-size: clamp(2.2rem, 10vw, 3.8rem);
     line-height: 0.94;
   }
@@ -4421,8 +4536,19 @@ ol {
   }}
 
 @media (max-width: 480px) {
+  /* The top padding clears the fixed menu button, which is 3.2rem tall at
+     0.8rem from the top here. At 1rem the chapter eyebrow and the first
+     heading ran underneath it. */
   .layout {
-    padding: 1rem 0.85rem 3.25rem;
+    padding: 4.8rem 0.85rem 3.25rem;
+  }
+
+  /* Two columns of prose at this width leave about 150px a column, which
+     is too narrow for the timeline's detail paragraphs. The proof grid
+     stays at two: its metrics size themselves to the column and its
+     captions are short. */
+  .timeline-track {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero-title,
@@ -4430,7 +4556,7 @@ ol {
   .proof-section h2,
   .projects-section h2,
   .contact-scene h2 {
-    max-width: 9ch;
+    max-width: none;
     font-size: clamp(1.9rem, 13vw, 3rem);
   }
 
