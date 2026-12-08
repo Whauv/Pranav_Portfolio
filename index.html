@@ -11,13 +11,34 @@
       content="A mixtape-shaped portfolio. Data engineering, knowledge graphs, and machine learning systems by Pranav Chopdekar."
     />
 
+    <!-- Every URL below is absolute on purpose. A scraper fetches these
+         tags on their own and has no page to resolve a relative path
+         against, so "/photos/dunes.webp" meant every link preview -
+         LinkedIn, Slack, iMessage, X - rendered with no image at all.
+         If the site moves to a custom domain, the href and content URLs
+         in this block are the only places the host is written down. -->
+    <link rel="canonical" href="https://whauv.github.io/" />
+
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://whauv.github.io/" />
+    <meta property="og:site_name" content="Pranav Chopdekar" />
     <meta property="og:title" content="Pranav Chopdekar - Data & AI Engineer" />
     <meta
       property="og:description"
       content="A mixtape-shaped portfolio. Data engineering, knowledge graphs, and machine learning systems."
     />
-    <meta property="og:image" content="/photos/dunes.webp" />
+    <!-- JPEG rather than the WebP the rest of the site is built on:
+         LinkedIn's scraper does not render WebP. Regenerate it with
+         `npm run assets -- --only=og`. The dimensions are declared so a
+         scraper can lay the card out before the image has downloaded. -->
+    <meta property="og:image" content="https://whauv.github.io/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Sand dunes under a wide Colorado sky."
+    />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Pranav Chopdekar - Data & AI Engineer" />
@@ -25,7 +46,11 @@
       name="twitter:description"
       content="A mixtape-shaped portfolio. Data engineering, knowledge graphs, and machine learning systems."
     />
-    <meta name="twitter:image" content="/photos/dunes.webp" />
+    <meta name="twitter:image" content="https://whauv.github.io/og.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Sand dunes under a wide Colorado sky."
+    />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

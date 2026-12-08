@@ -363,6 +363,23 @@ async function cursors() {
   console.log(`cursor: ${kb(before)} -> ${kb(after)}`);
 }
 
+// The social card. Open Graph wants one absolute image, and it has to be a
+// format every scraper reads: LinkedIn does not render the WebP the rest of
+// the site is built on, so this single image stays JPEG. 1200x630 is the
+// ratio the major scrapers crop to, and `attention` picks the crop window
+// by saliency rather than chopping the centre out.
+async function og() {
+  const src = path.join(SRC, "photos", "dunes.jpg");
+  const out = path.join(OUT, "og.jpg");
+
+  await sharp(src)
+    .resize(1200, 630, { fit: "cover", position: "attention" })
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toFile(out);
+
+  console.log(`og: og.jpg ${kb(await sizeOf(out))}`);
+}
+
 // `npm run assets -- --only=video` re-runs one step. Without it every run
 // re-encodes everything, and Opus is not byte-deterministic, so untouched
 // audio shows up as changed in git.
@@ -375,3 +392,4 @@ if (wants("photos")) await photos();
 if (wants("audio")) await audio();
 if (wants("video")) await backgrounds();
 if (wants("cursor")) await cursors();
+if (wants("og")) await og();
